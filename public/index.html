@@ -48,6 +48,13 @@
           <button id="btnPassport" class="pill btn-pill mini-pill passport-pill" type="button" aria-pressed="false" title="雨夜集章册（J）" aria-label="打开雨夜集章册"><span aria-hidden="true">📔</span><span class="pp-label">集章</span><b id="coinCount">0</b><span class="coin-unit">币</span></button>
           <button id="btnBoard" class="pill btn-pill mini-pill" type="button" aria-pressed="false" title="小镇留言板（L）" aria-label="打开小镇留言板"><span aria-hidden="true">📋</span><span class="pp-label">留言</span></button>
           <button id="btnQuest" class="pill btn-pill mini-pill quest-pill" type="button" aria-pressed="false" title="今夜委托（K）" aria-label="打开今夜委托"><span aria-hidden="true">📜</span><span class="pp-label">委托</span><b id="questCount">0/5</b></button>
+          <button id="btnShop" class="pill btn-pill mini-pill" type="button" aria-pressed="false" title="小镇兑换商店（U）" aria-label="打开兑换商店"><span aria-hidden="true">🛒</span><span class="pp-label">兑换</span></button>
+          <button id="btnAch" class="pill btn-pill mini-pill" type="button" aria-pressed="false" title="成就（I）" aria-label="打开成就"><span aria-hidden="true">🏆</span><span class="pp-label">成就</span></button>
+          <button id="btnDaily" class="pill btn-pill mini-pill" type="button" aria-pressed="false" title="每日签到（O）" aria-label="打开每日签到"><span aria-hidden="true">📅</span><span class="pp-label">签到</span></button>
+          <button id="btnAlbum" class="pill btn-pill mini-pill" type="button" aria-pressed="false" title="相册（P）" aria-label="打开相册"><span aria-hidden="true">🖼</span><span class="pp-label">相册</span></button>
+          <button id="btnTalk" class="pill btn-pill mini-pill" type="button" title="和附近镇民聊天（N）" aria-label="和附近镇民聊天"><span aria-hidden="true">💬</span><span class="pp-label">聊天</span></button>
+          <button id="btnAct" class="pill btn-pill mini-pill" type="button" title="玩家互动（G）" aria-label="玩家互动"><span aria-hidden="true">🤝</span><span class="pp-label">互动</span></button>
+          <button id="btnEvent" class="pill btn-pill mini-pill event-pill" type="button" title="参与当前小镇事件（H）" aria-label="参与小镇事件" hidden><span id="eventIcon" aria-hidden="true">🎆</span><span id="eventProgress" class="pp-label">参与</span></button>
         </div>
         <div class="pill online" title="当前在线人数">
           <span class="online-dot"></span>
@@ -191,6 +198,60 @@
         <button id="btnBoardPost" class="send-btn" type="submit">贴上去</button>
       </form>
       <p class="bag-foot">便签会留在公告栏上，所有路过的人都能看到（最多保留 24 张）。</p>
+    </section>
+
+    <section id="actPanel" class="bag-panel act-panel glass-strong" aria-label="玩家互动" aria-hidden="true">
+      <header class="bag-head">
+        <h2>🤝 玩家互动</h2>
+        <button id="btnCloseAct" class="icon-btn" type="button" aria-label="收起互动">✕</button>
+      </header>
+      <div id="actTargets" class="act-list"></div>
+      <p class="bag-foot">和身边的人击掌、共舞或跟随；再次点「跟随」可停止。</p>
+    </section>
+
+    <section id="npcPanel" class="bag-panel npc-panel glass-strong" aria-label="镇民对话" aria-hidden="true">
+      <header class="bag-head">
+        <h2>💬 镇民对话</h2>
+        <button id="btnCloseNpc" class="icon-btn" type="button" aria-label="收起对话">✕</button>
+      </header>
+      <div id="npcDialogBody" class="npc-body"></div>
+      <p class="bag-foot">走近镇民按 F 搭话；送他们喜欢的礼物能提升好感，解锁专属台词。</p>
+    </section>
+
+    <section id="shopPanel" class="bag-panel shop-panel glass-strong" aria-label="小镇兑换商店" aria-hidden="true">
+      <header class="bag-head">
+        <h2>🛒 小镇兑换商店 <span id="shopCoins" class="shop-coins">🪙 0</span></h2>
+        <button id="btnCloseShop" class="icon-btn" type="button" aria-label="收起商店">✕</button>
+      </header>
+      <div id="shopGrid" class="shop-grid"></div>
+      <p class="bag-foot">用小镇币兑换称号、伞面与礼物盒——委托、集章、小游戏的收获都在这里有用处。</p>
+    </section>
+
+    <section id="achPanel" class="bag-panel ach-panel glass-strong" aria-label="成就" aria-hidden="true">
+      <header class="bag-head">
+        <h2>🏆 成就</h2>
+        <button id="btnCloseAch" class="icon-btn" type="button" aria-label="收起成就">✕</button>
+      </header>
+      <div id="achList" class="ach-list"></div>
+      <p class="bag-foot">成就随你的游玩自动达成，无需额外操作。</p>
+    </section>
+
+    <section id="dailyPanel" class="bag-panel daily-panel glass-strong" aria-label="每日签到" aria-hidden="true">
+      <header class="bag-head">
+        <h2>📅 每日签到</h2>
+        <button id="btnCloseDaily" class="icon-btn" type="button" aria-label="收起签到">✕</button>
+      </header>
+      <div id="dailyBody" class="daily-body"></div>
+      <p class="bag-foot">每天回来签个到，连续天数越多奖励越丰厚。</p>
+    </section>
+
+    <section id="albumPanel" class="bag-panel album-panel glass-strong" aria-label="相册" aria-hidden="true">
+      <header class="bag-head">
+        <h2>🖼 明信片相册</h2>
+        <button id="btnCloseAlbum" class="icon-btn" type="button" aria-label="收起相册">✕</button>
+      </header>
+      <div id="albumGrid" class="album-grid"></div>
+      <p class="bag-foot">按 V 进入拍照模式，保存画面时会在这里留下一张明信片。</p>
     </section>
 
     <!-- 拍照模式工具条 -->

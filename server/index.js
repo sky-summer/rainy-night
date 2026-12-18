@@ -314,6 +314,13 @@ function cleanBoardEntry(e) {
   };
 }
 let boardNotes = [];
+// 全服事件参与进度：按事件周期序号分桶，跨周期自动清零（不落盘，轻量）
+const eventProgress = new Map(); // key = `${cycleIndex}:${kind}` -> { count, done }
+function currentEventKey(now) {
+  const ev = Game.townEventAt(now);
+  const cycle = Math.floor(now / Game.TOWN_EVENT_CYCLE);
+  return ev ? { ev, key: `${cycle}:${ev.kind}` } : { ev: null, key: '' };
+}
 if (BOARD_FILE) {
   try {
     const arr = JSON.parse(fs.readFileSync(BOARD_FILE, 'utf8'));
@@ -460,6 +467,44 @@ function sendQuest(p) {
   if (!p || !p.ws) return;
   send(p.ws, { t: 'quest', day: (p.quests && p.quests.day) || Game.questDateKey(), list: questPublic(p) });
 }
+/** 成就判定：全部基于已有行为，达成后发称号提示并推送 */
+function checkAchievements(p) {
+  if (!p || !Game.ACHIEVEMENTS) return;
+  if (!Array.isArray(p.achievements)) p.achievements = [];
+  let changed = false;
+  const earn = (id) => {
+    if (!Game.ACHIEVEMENTS[id] || p.achievements.includes(id)) return;
+    p.achievements.push(id);
+    changed = true;
+    const def = Game.ACHIEVEMENTS[id];
+    send(p.ws, { t: 'notice', text: `🏆 成就达成「${def.title}」· ${def.sub}` });
+    broadcast({ t: 'fx', n: Date.now(), o: p.id, k: 'achieve', by: p.id, text: def.title }, { essential: true });
+  };
+  if (p.joinedAt) earn('first_step');
+  const stamps = (p.stamps || []).length;
+  if (stamps >= 5) earn('stamp5');
+  if (stamps >= Game.STAMP_SPOTS.length) earn('all_stamps');
+  const visited = p.visitedZones || new Set();
+  if (visited.size >= Game.ZONE_IDS.length) earn('zones_all');
+  const played = p.playedGames || new Set();
+  if (played.size >= Object.keys(Game.MINIGAMES).length) earn('games_all');
+  if (Object.values(p.npcAff || {}).some((a) => a >= 22)) earn('friend');
+  if ((p.coins || 0) >= 100) earn('rich');
+  if (new Set(p.items || []).size >= 10) earn('collector');
+  if (changed) { saveProfileOf(p); sendSocial(p); }
+}
+function sendSocial(p) {
+  if (!p || !p.ws) return;
+  send(p.ws, {
+    t: 'social',
+    npcAff: { ...(p.npcAff || {}) },
+    signs: (p.signs || []).slice(),
+    achievements: (p.achievements || []).slice(),
+    daily: { ...(p.daily || {}) },
+    bought: (p.bought || []).slice(),
+    photos: (p.photos || []).slice(),
+  });
+}
 /** 推进今夜委托；完成后自动发币并提示，跨天自动重置 */
 function advanceQuest(p, id, n = 1) {
   if (!p || !p.quests) return;
@@ -483,7 +528,7 @@ function advanceQuest(p, id, n = 1) {
 }
 
 function publicProfile(p) {
-  return { coins: Math.max(0, Math.floor(p.coins || 0)), stamps: (p.stamps || []).slice(), title: p.title || '' };
+  return { coins: Math.max(0, Math.floor(p.coins || 0)), stamps: (p.stamps || []).slice(), title: p.title || '', npcAff: { ...(p.npcAff || {}) } };
 }
 function sendProfile(p) {
   if (p && p.ws) send(p.ws, { t: 'me', ...publicProfile(p) });
@@ -492,6 +537,12 @@ function saveProfileOf(p) {
   if (!p || !p.profileKey) return;
   profiles[p.profileKey] = {
     coins: Math.max(0, Math.floor(p.coins || 0)), stamps: (p.stamps || []).slice(), title: p.title || '',
+    npcAff: p.npcAff && Object.keys(p.npcAff).length ? { ...p.npcAff } : undefined,
+    sign: Array.isArray(p.signs) ? p.signs.slice() : undefined,
+    ach: Array.isArray(p.achievements) ? p.achievements.slice() : undefined,
+    daily: p.daily ? { day: p.daily.day, claimed: Boolean(p.daily.claimed), streak: p.daily.streak || 0 } : undefined,
+    bought: Array.isArray(p.bought) ? p.bought.slice() : undefined,
+    photos: Array.isArray(p.photos) ? p.photos.slice(-24) : undefined,
     quest: p.quests ? { day: p.quests.day, done: Object.keys(p.quests.done), progress: { ...p.quests.progress } } : undefined,
   };
   persistProfiles();
@@ -502,6 +553,20 @@ function loadProfileOf(p) {
   p.coins = Number.isFinite(saved.coins) ? Math.max(0, Math.floor(saved.coins)) : 0;
   p.stamps = Array.isArray(saved.stamps) ? saved.stamps.filter((z) => Game.STAMP_SPOTS.some((sp) => sp.id === z)) : [];
   p.title = typeof saved.title === 'string' ? saved.title.slice(0, 24) : '';
+  p.npcAff = {};
+  if (saved.npcAff && typeof saved.npcAff === 'object') {
+    for (const [k, v] of Object.entries(saved.npcAff)) {
+      const n = Number(v);
+      if (Game.NPC_CHAT[k] && Number.isFinite(n) && n > 0) p.npcAff[k] = Math.min(999, Math.floor(n));
+    }
+  }
+  p.signs = Array.isArray(saved.sign) ? saved.sign.filter((x) => (Game.HONOR_TITLES || {})[x]).slice(0, 32) : [];
+  p.achievements = Array.isArray(saved.ach) ? saved.ach.filter((x) => (Game.ACHIEVEMENTS || {})[x]).slice(0, 32) : [];
+  p.bought = Array.isArray(saved.bought) ? saved.bought.slice(0, 64) : [];
+  p.photos = Array.isArray(saved.photos) ? saved.photos.slice(-24) : [];
+  p.daily = saved.daily && saved.daily.day === Game.questDateKey()
+    ? { day: saved.daily.day, claimed: Boolean(saved.daily.claimed), streak: Math.max(0, Math.floor(saved.daily.streak || 0)) }
+    : { day: Game.questDateKey(), claimed: false, streak: 0 };
   p.quests = freshQuests(saved.quest);
 }
 function grantCoins(p, n) {
@@ -1008,6 +1073,16 @@ function joinRoom(c, msg) {
     coins: 0,
     stamps: [],
     title: '',
+    npcAff: {},
+    signs: [],
+    achievements: [],
+    bought: [],
+    photos: [],
+    visitedZones: new Set(['street']),
+    playedGames: new Set(),
+    followId: null,
+    daily: { day: Game.questDateKey(), claimed: false, streak: 0 },
+    npcTalkCooldown: 0,
     profileKey: '',
     mgCooldownUntil: 0,
     zoneCooldownUntil: 0,
@@ -1057,6 +1132,14 @@ function joinRoom(c, msg) {
     aoiRadius: AOI_RADIUS,
     quest: { day: p.quests.day, list: questPublic(p) },
     board: boardPublic(),
+    social: {
+      npcAff: { ...(p.npcAff || {}) },
+      signs: (p.signs || []).slice(),
+      achievements: (p.achievements || []).slice(),
+      daily: { ...(p.daily || {}) },
+      bought: (p.bought || []).slice(),
+      photos: (p.photos || []).slice(),
+    },
   });
   broadcast({ t: 'join', p: playerPublic(p), online: players.size, top: leaderboard() }, { exceptId: p.id, essential: true });
 }
@@ -1095,6 +1178,8 @@ function handleZone(c, msg) {
   }
   p.vx = 0; p.vy = 0; p.moving = false; p.sit = false;
   p.zoneCooldownUntil = now + 400;
+  if (p.visitedZones) p.visitedZones.add(p.zone);
+  checkAchievements(p);
   broadcast({ t: 'zone', n: now, id: p.id, z: p.zone, x: p.x, y: p.y, dir: p.dir }, { essential: true });
 }
 
@@ -1343,7 +1428,12 @@ function handleUse(c, msg) {
     case 'rooftopView':
     case 'metroGate':
     case 'metroBoard':
-    case 'bathhouse': {
+    case 'bathhouse':
+    case 'librarySign':
+    case 'flowerSign':
+    case 'warehouseSign':
+    case 'towerSign':
+    case 'aquaSign': {
       broadcast({ t: 'fx', n: now, o: it.id, k: 'flavor', by: p.id }, { essential: true });
       send(p.ws, { t: 'notice', text: pickRandom(Game.FLAVOR_LINES[it.kind] || Game.FLAVOR_LINES.read) });
       break;
@@ -1388,7 +1478,19 @@ function handleUse(c, msg) {
     case 'metroRoom':
     case 'bathDesk':
     case 'bathPool':
-    case 'bathShop': {
+    case 'bathShop':
+    case 'libDesk':
+    case 'libCard':
+    case 'libShelf':
+    case 'flowerShop':
+    case 'warehouseCrate':
+    case 'warehouseDesk':
+    case 'towerDesk':
+    case 'towerView':
+    case 'aquaTicket':
+    case 'aquaTank':
+    case 'aquaShop':
+    case 'fishing': {
       giveItem(p, it, it.kind, now);
       break;
     }
@@ -1504,6 +1606,7 @@ wss.on('connection', (ws, req, ip) => {
         if (p.ride) return; // 坐在车上时不受移动输入影响
         const v = Game.normalizeInput(msg.x, msg.y);
         if (!v) return;
+        if ((v[0] || v[1]) && p.followId) p.followId = null; // 手动移动即取消跟随
         p.vx = v[0];
         p.vy = v[1];
         if (v[0] || v[1]) {
@@ -1548,6 +1651,7 @@ wss.on('connection', (ws, req, ip) => {
         if (Math.hypot(p.x - it.x, p.y - it.y) > it.r + 0.7) return;
         const mg = Game.MINIGAMES[it.id];
         const hits = Math.max(0, Math.min(mg.rounds, Math.round(Number(msg.hits) || 0)));
+        if (hits >= 2 && p.playedGames) p.playedGames.add(it.id);
         p.mgCooldownUntil = now + 3500;
         if (hits >= 2) advanceQuest(p, 'q-play');
         if (hits <= 0) {
@@ -1559,6 +1663,14 @@ wss.on('connection', (ws, req, ip) => {
         grantCoins(p, coins);
         broadcast({ t: 'fx', n: now, o: it.id, k: 'reward', by: p.id, text: `+${coins} 小镇币` }, { essential: true });
         p.title = p.title || '';
+        // 钓鱼小游戏额外给一条鱼；宠物伙伴购买后由客户端渲染跟班
+        if (it.id === 'mg-angle' && hits >= 2 && p.items.length < Game.MAX_ITEMS) {
+          const pool = Game.ITEM_POOLS.fishing;
+          const fish = pool[Math.floor(Math.random() * pool.length)];
+          p.items.push(fish);
+          send(p.ws, { t: 'inv', items: p.items });
+          send(p.ws, { t: 'notice', text: `🎣 钓到了「${Game.ITEMS[fish].name}」，已放进口袋！` });
+        }
         send(p.ws, { t: 'notice', text: `🎮 ${mg.title} 完成 ${hits}/${mg.rounds}，获得 ${coins} 枚小镇币。` });
         send(p.ws, { t: 'mgdone', id: it.id, hits, coins });
         break;
@@ -1570,6 +1682,29 @@ wss.on('connection', (ws, req, ip) => {
         if (!Game.EMOTE_IDS.includes(msg.e) || now < p.actionCooldownUntil) return;
         p.actionCooldownUntil = now + 450;
         broadcast({ t: 'emote', n: now, id: p.id, e: msg.e }, { essential: true });
+        break;
+      }
+      case 'act': {
+        // 玩家互动：击掌 / 共舞 / 跟随（同区域 4 步内）
+        if (!c.joined) return;
+        const p = c.player;
+        const act = String(msg.a || '');
+        if (!Game.ACT_IDS.includes(act)) return;
+        const now = Date.now();
+        if (now < (p.actionCooldownUntil || 0)) return;
+        const to = players.get(Number(msg.to));
+        if (!to || to.id === p.id || p.zone !== to.zone || Math.hypot(p.x - to.x, p.y - to.y) > Game.ACT_RANGE) {
+          send(p.ws, { t: 'notice', text: '走近一点（4 步内）再互动吧。' });
+          return;
+        }
+        p.actionCooldownUntil = now + 600;
+        if (act === 'follow') {
+          // 再点一次取消跟随
+          p.followId = p.followId === to.id ? null : to.id;
+          send(p.ws, { t: 'notice', text: p.followId ? `👣 你开始跟随 ${to.name}。` : '👣 你停止了跟随。' });
+        }
+        const def = Game.PLAYER_ACTS[act];
+        broadcast({ t: 'act', n: now, by: p.id, to: to.id, a: act, icon: def.icon }, { essential: true });
         break;
       }
       case 'boardpost': {
@@ -1612,6 +1747,156 @@ wss.on('connection', (ws, req, ip) => {
         send(p.ws, { t: 'notice', text: `🎁 你把「${Game.ITEMS[itemId].name}」送给了 ${to.name}。` });
         send(to.ws, { t: 'notice', text: `🎁 ${p.name} 送你一件「${Game.ITEMS[itemId].name}」，已放进口袋。` });
         broadcast({ t: 'fx', n: Date.now(), o: to.id, k: 'gift', by: p.id, item: itemId }, { essential: true });
+        break;
+      }
+      case 'npctalk': {
+        // 走近 NPC 深聊：每次对话 +1 好感（10 秒冷却），解锁阶段台词
+        if (!c.joined) return;
+        const p = c.player;
+        const npcId = String(msg.id || '');
+        if (!Game.NPC_CHAT[npcId]) return;
+        const npc = Game.NPCS.find((n) => n.id === npcId);
+        if (!npc || p.zone !== npc.zone) return;
+        const pose = Game.npcPose(npc, Date.now());
+        if (Math.hypot(p.x - pose.x, p.y - pose.y) > Game.NPC_GIFT_RANGE) {
+          send(p.ws, { t: 'notice', text: '💬 走近一点再和对方聊聊吧。' });
+          return;
+        }
+        const now = Date.now();
+        if (now < (p.npcTalkCooldown || 0)) return;
+        p.npcTalkCooldown = now + 10000;
+        const aff = Math.min(999, (p.npcAff[npcId] || 0) + 1);
+        p.npcAff[npcId] = aff;
+        const stage = Game.npcStage(aff);
+        const lines = Game.npcChatLines(npcId, aff);
+        const line = lines[Math.floor(Math.random() * lines.length)];
+        send(p.ws, { t: 'npcdialog', id: npcId, name: npc.name, text: line, aff, stage: stage.name });
+        sendSocial(p);
+        saveProfileOf(p);
+        checkAchievements(p);
+        break;
+      }
+      case 'npcgift': {
+        // 送礼物给 NPC：喜欢的 +3，其他 +1，好感提升解锁专属台词
+        if (!c.joined) return;
+        const p = c.player;
+        const npcId = String(msg.id || '');
+        const itemId = String(msg.item || '');
+        const chat = Game.NPC_CHAT[npcId];
+        if (!chat || !Game.ITEMS[itemId]) return;
+        const npc = Game.NPCS.find((n) => n.id === npcId);
+        if (!npc || p.zone !== npc.zone) return;
+        const pose = Game.npcPose(npc, Date.now());
+        if (Math.hypot(p.x - pose.x, p.y - pose.y) > Game.NPC_GIFT_RANGE) {
+          send(p.ws, { t: 'notice', text: '🎁 走近一点再送礼物吧。' });
+          return;
+        }
+        const idx = p.items.indexOf(itemId);
+        if (idx < 0) { send(p.ws, { t: 'notice', text: '口袋里没有这件东西了。' }); return; }
+        p.items.splice(idx, 1);
+        send(p.ws, { t: 'inv', items: p.items });
+        const liked = chat.likes.includes(itemId);
+        const gain = liked ? 3 : 1;
+        const aff = Math.min(999, (p.npcAff[npcId] || 0) + gain);
+        p.npcAff[npcId] = aff;
+        const stage = Game.npcStage(aff);
+        send(p.ws, { t: 'notice', text: `🎁 ${npc.name} ${liked ? '很喜欢' : '收下'}「${Game.ITEMS[itemId].name}」· 好感 +${gain}（${stage.name}）` });
+        broadcast({ t: 'fx', n: Date.now(), o: npcId, k: 'gift', by: p.id, item: itemId }, { essential: true });
+        sendSocial(p);
+        saveProfileOf(p);
+        checkAchievements(p);
+        break;
+      }
+      case 'buy': {
+        // 小镇币兑换：称号 / 伞皮肤 / 礼物盒，形成经济闭环
+        if (!c.joined) return;
+        const p = c.player;
+        const id = String(msg.id || '');
+        const def = Game.SHOP_ITEMS[id];
+        if (!def) return;
+        if ((p.bought || []).includes(id)) { send(p.ws, { t: 'notice', text: '这个已经兑换过啦。' }); return; }
+        if ((p.coins || 0) < def.cost) { send(p.ws, { t: 'notice', text: `小镇币不够，还差 ${def.cost - (p.coins || 0)} 枚。` }); return; }
+        p.coins = Math.max(0, Math.floor(p.coins)) - def.cost;
+        if (!Array.isArray(p.bought)) p.bought = [];
+        p.bought.push(id);
+        if (def.kind === 'title' && def.title) {
+          if (!p.signs) p.signs = [];
+          if (!p.signs.includes(id)) p.signs.push(id);
+          p.title = def.title;
+        }
+        if (def.kind === 'item' && def.item) {
+          if (p.items.length < Game.MAX_ITEMS) { p.items.push(def.item); send(p.ws, { t: 'inv', items: p.items }); }
+          else { p.coins += def.cost; p.bought.pop(); send(p.ws, { t: 'notice', text: '口袋满了，先腾个位置再来兑换。' }); return; }
+        }
+        sendProfile(p);
+        sendSocial(p);
+        saveProfileOf(p);
+        send(p.ws, { t: 'notice', text: `🛒 兑换「${def.name}」成功 · 小镇币 -${def.cost}` });
+        broadcast({ t: 'fx', n: Date.now(), o: p.id, k: 'reward', by: p.id, text: `兑换 ${def.name}` }, { essential: true });
+        break;
+      }
+      case 'daily': {
+        // 每日签到：按北京时间刷新，连续天数递增奖励
+        if (!c.joined) return;
+        const p = c.player;
+        const today = Game.questDateKey();
+        if (!p.daily) p.daily = { day: today, claimed: false, streak: 0 };
+        if (p.daily.day !== today) {
+          const yesterday = new Date(Date.now() - 86400000 + 8 * 3600000).toISOString().slice(0, 10);
+          p.daily.streak = p.daily.day === yesterday ? (p.daily.streak || 0) + 1 : 1;
+          p.daily.day = today;
+          p.daily.claimed = false;
+        }
+        if (!p.daily.streak) p.daily.streak = 1;
+        if (p.daily.claimed) { send(p.ws, { t: 'notice', text: '今天已经签到过啦，明天再来～' }); return; }
+        p.daily.claimed = true;
+        const rewards = Game.DAILY_REWARDS;
+        const reward = rewards[Math.min(Math.max(0, p.daily.streak - 1), rewards.length - 1)];
+        grantCoins(p, reward);
+        sendSocial(p);
+        saveProfileOf(p);
+        send(p.ws, { t: 'notice', text: `📅 连续签到第 ${p.daily.streak} 天 · 小镇币 +${reward}` });
+        break;
+      }
+      case 'photo': {
+        // 拍照登记：把拍摄场景与时间存入相册（明信片收藏册）
+        if (!c.joined) return;
+        const p = c.player;
+        const spot = String(msg.spot || 'street').slice(0, 24);
+        if (!Array.isArray(p.photos)) p.photos = [];
+        p.photos.push({ spot, ts: Number(msg.ts) || Date.now() });
+        if (p.photos.length > 24) p.photos.splice(0, p.photos.length - 24);
+        sendSocial(p);
+        saveProfileOf(p);
+        checkAchievements(p);
+        break;
+      }
+      case 'eventhelp': {
+        // 参与全服事件：夜市摆摊 / 点亮烟花 / 抢修电路，累计达标全员奖励
+        if (!c.joined) return;
+        const p = c.player;
+        const now = Date.now();
+        const { ev, key } = currentEventKey(now);
+        if (!ev || !Game.EVENT_TASKS[ev.kind]) { send(p.ws, { t: 'notice', text: '现在没有需要帮忙的小镇事件。' }); return; }
+        if (p.eventCooldownUntil && now < p.eventCooldownUntil) return;
+        p.eventCooldownUntil = now + Game.EVENT_COOLDOWN;
+        let st = eventProgress.get(key);
+        if (!st) { st = { count: 0, done: false }; eventProgress.set(key, st); }
+        const task = Game.EVENT_TASKS[ev.kind];
+        grantCoins(p, task.reward);
+        if (!st.done) {
+          st.count += 1;
+          if (st.count >= task.goal) {
+            st.done = true;
+            broadcast({ t: 'eventdone', n: now, kind: ev.kind, label: ev.label }, { essential: true });
+            for (const q of players.values()) grantCoins(q, task.reward * 2);
+            send(p.ws, { t: 'notice', text: `🎉 ${ev.label}：大家一起完成了！全员小镇币 +${task.reward * 2}` });
+          } else {
+            broadcast({ t: 'eventprogress', n: now, kind: ev.kind, count: st.count, goal: task.goal }, { essential: true });
+          }
+        }
+        send(p.ws, { t: 'notice', text: `${task.icon} ${task.verb} · 小镇币 +${task.reward}（本次事件 ${Math.min(st.count, task.goal)}/${task.goal}）` });
+        broadcast({ t: 'fx', n: now, o: p.id, k: ev.kind, by: p.id, text: task.icon }, { essential: true });
         break;
       }
       case 'chat': {
@@ -1718,6 +2003,20 @@ function tick() {
       p.vx = 0; p.vy = 0; p.moving = false;
       continue;
     }
+    // 跟随：自动朝目标移动，保持约 1.6 步距离；目标跨区或走远则停止
+    if (p.followId) {
+      const target = players.get(p.followId);
+      if (!target || target.zone !== p.zone || Math.hypot(p.x - target.x, p.y - target.y) > 30) {
+        p.followId = null;
+      } else {
+        const dx = target.x - p.x, dy = target.y - p.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 1.6) {
+          p.vx = dx / dist; p.vy = dy / dist;
+          p.dir = Game.dirIndexFromVec(p.vx, p.vy);
+        } else { p.vx = 0; p.vy = 0; }
+      }
+    }
     if (p.vx || p.vy) {
       const beforeX = p.x;
       const beforeY = p.y;
@@ -1732,6 +2031,8 @@ function tick() {
         if (nz && nz !== p.zone) {
           p.zone = nz;
           p.zoneCooldownUntil = now + 350;
+          if (p.visitedZones) p.visitedZones.add(nz);
+          checkAchievements(p);
           broadcast({
             t: 'zone', n: now, id: p.id, z: p.zone,
             x: Math.round(p.x * 100) / 100,

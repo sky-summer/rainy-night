@@ -8,7 +8,10 @@ import {
   normalizeInput, resolveMoveIn, speedFor, dirIndexFromVec,
   collidesIn, ZONES, BUS_ROUTE, busEta, trainEta, ridePose,
   weatherAt, townEventAt, STAMP_SPOTS, COIN_REWARDS, MINIGAMES, ALL_STAMP_TITLE,
-  QUESTS, GIFT_RANGE, BOARD_TEXT_MAX, npcActors,
+  QUESTS, GIFT_RANGE, BOARD_TEXT_MAX, npcActors, questDateKey,
+  NPCS, NPC_CHAT, NPC_GIFT_RANGE, npcStage, npcChatLines,
+  SHOP_ITEMS, HONOR_TITLES, ACHIEVEMENTS, DAILY_REWARDS, PHOTO_SPOTS,
+  PLAYER_ACTS, ACT_RANGE, EVENT_TASKS,
 } from '/shared/world.js';
 import { Renderer } from './render-toon.js';
 import { RainRadio, STATIONS } from './audio.js';
@@ -197,6 +200,19 @@ const state = {
   board: [],
   boardOpen: false,
   giftItem: null,
+  // 社交成长：NPC 好感 / 称号 / 成就 / 签到 / 兑换 / 相册
+  npcAff: {},
+  signs: [],
+  achievements: [],
+  daily: { day: '', claimed: false, streak: 0 },
+  bought: [],
+  photos: [],
+  npcDialogOpen: false,
+  npcDialog: null,
+  actOpen: false,
+  shopOpen: false,
+  achOpen: false,
+  albumOpen: false,
   // 画质档位：auto（自动）/ high / mid / low
   quality: ['high', 'mid', 'low'].includes(profile.quality) ? profile.quality : 'auto',
   // 拍照模式 / 小游戏 / 自动互动 / 共伞
@@ -207,6 +223,9 @@ const state = {
   rideBellOn: false,
   shareBuddyId: null,
   lastEventKind: undefined,
+  eventCount: 0,
+  eventGoal: 0,
+  eventDone: false,
   lastTap: { t: 0, x: 0, y: 0 },
 };
 
@@ -241,6 +260,25 @@ function resolveQuality() {
 }
 let curQuality = resolveQuality();
 renderer.setQuality(curQuality);
+// 帧率自适应：auto 模式下连续掉帧时自动降档（不影响手动选择的档位）
+const fpsGuard = { slow: 0, checkAt: 0, downgraded: false };
+function adaptQuality(dtMs) {
+  if (state.quality !== 'auto' || !state.joinedOnce || fpsGuard.downgraded) return;
+  if (dtMs > 34) fpsGuard.slow++; else fpsGuard.slow = Math.max(0, fpsGuard.slow - 1);
+  const now = performance.now();
+  if (now - fpsGuard.checkAt < 4000) return;
+  fpsGuard.checkAt = now;
+  const order = ['high', 'mid', 'low'];
+  const idx = order.indexOf(curQuality);
+  if (fpsGuard.slow > 40 && idx < order.length - 1) {
+    curQuality = order[idx + 1];
+    renderer.setQuality(curQuality);
+    fpsGuard.slow = 0;
+    if (curQuality === 'low') fpsGuard.downgraded = true;
+    renderQualityUI();
+    showToast(`帧率偏低，已自动降到「${Q_LABELS[curQuality]}」画质`, 2200);
+  }
+}
 renderer.onThunder = () => radio.sfx('thunder');
 renderer.onFirework = () => radio.sfx('firework');
 const Q_LABELS = { high: '高', mid: '中', low: '低' };
@@ -661,6 +699,9 @@ function handleMessage(msg) {
     case 'chatClear': return onChatClear(msg);
     case 'kicked': return onKicked(msg);
     case 'emote': return onEmote(msg);
+    case 'act': return onAct(msg);
+    case 'eventprogress': return onEventProgress(msg);
+    case 'eventdone': return onEventDone(msg);
     case 'take': return onTake(msg);
     case 'light': return onLightSpawn(msg.l);
     case 'zone': return onZone(msg);
@@ -670,6 +711,8 @@ function handleMessage(msg) {
     case 'quest': return onQuest(msg);
     case 'board': return onBoard(msg);
     case 'boardnew': return onBoardNew(msg);
+    case 'social': return onSocial(msg);
+    case 'npcdialog': return onNpcDialog(msg);
     case 'me': return onProfile(msg);
     case 'mg': return openMinigame(msg.id);
     case 'mgdone': return onMgDone(msg);
@@ -749,6 +792,26 @@ function onInv(msg) {
   renderBag();
   popEl(els.btnBag);
 }
+function onEventProgress(msg) {
+  state.eventCount = msg.count || 0;
+  state.eventGoal = msg.goal || 0;
+  showToast(`${EVENT_TASKS[msg.kind] ? EVENT_TASKS[msg.kind].icon : '✨'} 事件进度 ${msg.count}/${msg.goal}`, 1400, true);
+}
+function onEventDone(msg) {
+  state.eventDone = true;
+  showToast(`🎉 ${msg.label} 全员协力完成！`, 3000, true);
+}
+function onAct(msg) {
+  const by = state.players.get(msg.by);
+  const to = state.players.get(msg.to);
+  const lines = {
+    highfive: `🙌 ${by ? by.name : '有人'} 和 ${to ? to.name : '身边的人'} 击了个掌！`,
+    dance: `💃 ${by ? by.name : '有人'} 邀请 ${to ? to.name : '身边的人'} 共舞。`,
+    follow: `👣 ${by ? by.name : '有人'} 开始跟随 ${to ? to.name : '身边的人'}。`,
+  };
+  showToast(lines[msg.a] || '✨ 互动了一下', 2000, true);
+  renderer.triggerFx({ t: 'fx', n: msg.n, o: msg.to, k: 'reward', by: msg.by, text: msg.icon || '✨' });
+}
 
 function onWelcome(msg) {
   state.connecting = false;
@@ -782,6 +845,7 @@ function onWelcome(msg) {
   state.coins = msg.profile && Number.isFinite(msg.profile.coins) ? Math.max(0, Math.floor(msg.profile.coins)) : 0;
   state.stamps = msg.profile && Array.isArray(msg.profile.stamps) ? msg.profile.stamps.filter((z) => STAMP_SPOTS.some((sp) => sp.id === z)) : [];
   state.title = msg.profile && typeof msg.profile.title === 'string' ? msg.profile.title : '';
+  if (msg.social) applySocial(msg.social);
   state.autoInteract = null;
   state.lastEventKind = undefined;
   if (state.mg) closeMinigame();
@@ -1994,6 +2058,12 @@ window.addEventListener('keydown', (e) => {
       e.preventDefault();
       return;
     }
+    if (state.npcDialogOpen) { closeNpcDialog(); e.preventDefault(); return; }
+    if (state.actOpen) { setActOpen(false); e.preventDefault(); return; }
+    if (state.shopOpen) { setShopOpen(false); e.preventDefault(); return; }
+    if (state.achOpen) { setAchOpen(false); e.preventDefault(); return; }
+    if (state.dailyOpen) { setDailyOpen(false); e.preventDefault(); return; }
+    if (state.albumOpen) { setAlbumOpen(false); e.preventDefault(); return; }
     if (state.questOpen) {
       setQuestOpen(false);
       e.preventDefault();
@@ -2067,6 +2137,13 @@ window.addEventListener('keydown', (e) => {
     setBoardOpen(!state.boardOpen);
     return;
   }
+  if (k === 'u') { e.preventDefault(); setShopOpen(!state.shopOpen); return; }
+  if (k === 'i') { e.preventDefault(); setAchOpen(!state.achOpen); return; }
+  if (k === 'o') { e.preventDefault(); setDailyOpen(!state.dailyOpen); return; }
+  if (k === 'p') { e.preventDefault(); setAlbumOpen(!state.albumOpen); return; }
+  if (k === 'n') { e.preventDefault(); if (!e.repeat) talkToNpc(); return; }
+  if (k === 'g') { e.preventDefault(); setActOpen(!state.actOpen); return; }
+  if (k === 'h') { e.preventDefault(); if (!e.repeat) send({ t: 'eventhelp' }); return; }
   if (k === 'q' || k === 'r') {
     // Q / R 也可以旋转视角（没有鼠标时方便）
     e.preventDefault();
@@ -2336,6 +2413,19 @@ els.btnQuest.addEventListener('click', (e) => { setQuestOpen(!state.questOpen); 
 els.btnCloseQuest.addEventListener('click', () => setQuestOpen(false));
 els.btnBoard.addEventListener('click', (e) => { setBoardOpen(!state.boardOpen); e.currentTarget.blur(); });
 els.btnCloseBoard.addEventListener('click', () => setBoardOpen(false));
+if ($('#btnShop')) $('#btnShop').addEventListener('click', (e) => { setShopOpen(!state.shopOpen); e.currentTarget.blur(); });
+if ($('#btnCloseShop')) $('#btnCloseShop').addEventListener('click', () => setShopOpen(false));
+if ($('#btnAch')) $('#btnAch').addEventListener('click', (e) => { setAchOpen(!state.achOpen); e.currentTarget.blur(); });
+if ($('#btnCloseAch')) $('#btnCloseAch').addEventListener('click', () => setAchOpen(false));
+if ($('#btnDaily')) $('#btnDaily').addEventListener('click', (e) => { setDailyOpen(!state.dailyOpen); e.currentTarget.blur(); });
+if ($('#btnCloseDaily')) $('#btnCloseDaily').addEventListener('click', () => setDailyOpen(false));
+if ($('#btnAlbum')) $('#btnAlbum').addEventListener('click', (e) => { setAlbumOpen(!state.albumOpen); e.currentTarget.blur(); });
+if ($('#btnCloseAlbum')) $('#btnCloseAlbum').addEventListener('click', () => setAlbumOpen(false));
+if ($('#btnTalk')) $('#btnTalk').addEventListener('click', (e) => { talkToNpc(); e.currentTarget.blur(); });
+if ($('#btnCloseNpc')) $('#btnCloseNpc').addEventListener('click', () => closeNpcDialog());
+if ($('#btnAct')) $('#btnAct').addEventListener('click', (e) => { setActOpen(!state.actOpen); e.currentTarget.blur(); });
+if ($('#btnCloseAct')) $('#btnCloseAct').addEventListener('click', () => setActOpen(false));
+if ($('#btnEvent')) $('#btnEvent').addEventListener('click', (e) => { send({ t: 'eventhelp' }); e.currentTarget.blur(); });
 els.boardForm.addEventListener('submit', (e) => { e.preventDefault(); submitBoard(); });
 els.btnCloseGift.addEventListener('click', () => { state.giftItem = null; renderBag(); });
 
@@ -2451,20 +2541,43 @@ function updateNpcActors(now) {
   return actors;
 }
 
+function petActors() {
+  const me = state.me;
+  if (!me || !state.joinedOnce) return [];
+  const owned = state.bought || [];
+  const out = [];
+  let slot = 0;
+  const add = (boughtId, name, color, dx, dy) => {
+    if (!owned.includes(boughtId)) return;
+    out.push({
+      id: 'pet-' + boughtId, name, color,
+      x: me.x + dx, y: me.y + dy, dir: me.dir,
+      moving: me.moving, umbrella: false, ride: me.ride, sit: false,
+      isPet: true,
+    });
+    slot++;
+  };
+  add('pet_cat_item', '🐈‍⬛ 黑猫', 'mustard', -0.9, 1.0);
+  add('pet_dog_item', '🐕 柴犬', 'coral', 0.9, 1.0);
+  return out;
+}
+
 function loop() {
   requestAnimationFrame(loop);
   const now = performance.now();
   const dt = Math.min(0.05, Math.max(0.001, (now - lastFrame) / 1000));
   lastFrame = now;
+  adaptQuality(dt * 1000);
   stepAutoMove(dt);
   stepAutoInteract();
   stepPlayers(dt);
   if (state.joined) refreshInteract();
   if (state.joinedOnce) updateMood();
   const npcs = updateNpcActors(serverNow());
+  const pets = petActors();
   renderer.frame({
     me: state.joinedOnce ? state.me : null,
-    players: [...state.players.values(), ...npcs],
+    players: [...state.players.values(), ...npcs, ...pets],
     lights: [...state.lights.values()],
     highlight: state.joined ? computeHighlight() : null,
     serverNow,
@@ -2721,6 +2834,231 @@ function sendGift(toId) {
 }
 
 // ---------------------------------------------------------------------------
+// 社交成长：NPC 对话 / 好感 · 称号 · 成就 · 签到 · 兑换商店 · 相册
+// ---------------------------------------------------------------------------
+
+function applySocial(s) {
+  if (!s) return;
+  state.npcAff = s.npcAff && typeof s.npcAff === 'object' ? { ...s.npcAff } : {};
+  state.signs = Array.isArray(s.signs) ? s.signs.slice() : [];
+  state.achievements = Array.isArray(s.achievements) ? s.achievements.slice() : [];
+  state.daily = s.daily ? { ...s.daily } : { day: '', claimed: false, streak: 0 };
+  state.bought = Array.isArray(s.bought) ? s.bought.slice() : [];
+  state.photos = Array.isArray(s.photos) ? s.photos.slice() : [];
+  renderAllSocial();
+}
+function onSocial(msg) { applySocial(msg); }
+function npcPoseOf(npc, now) {
+  const path = npc.path, seg = path.length - 1;
+  const t = ((now / 1000 + npc.phase) % npc.period) / npc.period;
+  const fwd = t < 0.5, u = fwd ? t * 2 : (t - 0.5) * 2;
+  const scaled = u * seg, i = Math.min(seg - 1, Math.floor(scaled)), local = scaled - i;
+  const a = path[i], b = path[i + 1];
+  return { x: a[0] + (b[0] - a[0]) * local, y: a[1] + (b[1] - a[1]) * local };
+}
+function nearestNpc(range = NPC_GIFT_RANGE) {
+  const me = state.me;
+  if (!me || me.zone !== 'street') return null;
+  const now = serverNow();
+  let best = null, bestD = Infinity;
+  for (const npc of NPCS) {
+    const pose = npcPoseOf(npc, now);
+    const d = Math.hypot(me.x - pose.x, me.y - pose.y);
+    if (d < bestD && d <= range) { bestD = d; best = npc; }
+  }
+  return best;
+}
+function onNpcDialog(msg) {
+  state.npcDialog = { id: msg.id, name: msg.name, text: msg.text, aff: msg.aff, stage: msg.stage };
+  state.npcDialogOpen = true;
+  renderNpcPanel();
+  const panel = $('#npcPanel');
+  if (panel) { panel.classList.add('open'); panel.setAttribute('aria-hidden', 'false'); }
+  showToast(`💬 ${msg.name}：${msg.text}`, 3200, true);
+}
+function closeNpcDialog() {
+  state.npcDialogOpen = false;
+  const panel = $('#npcPanel');
+  if (panel) { panel.classList.remove('open'); panel.setAttribute('aria-hidden', 'true'); }
+}
+function talkToNpc() {
+  if (!state.joined) return;
+  const npc = nearestNpc();
+  if (!npc) { showToast('附近没有可以聊天的镇民，走近一点吧～', 1600); return; }
+  send({ t: 'npctalk', id: npc.id });
+}
+function giftNpc(itemId) {
+  if (!state.joined || !itemId) return;
+  const npc = state.npcDialog ? NPCS.find((n) => n.id === state.npcDialog.id) : nearestNpc();
+  if (!npc) { showToast('走近镇民再送礼物吧～', 1600); return; }
+  if (send({ t: 'npcgift', id: npc.id, item: itemId })) {
+    const i = state.items.indexOf(itemId);
+    if (i >= 0) { state.items.splice(i, 1); renderBag(); }
+  }
+}
+function renderNpcPanel() {
+  const d = state.npcDialog;
+  const box = $('#npcDialogBody');
+  if (!box || !d) return;
+  const aff = state.npcAff[d.id] || d.aff || 0;
+  const stage = npcStage(aff);
+  const chat = NPC_CHAT[d.id];
+  const likes = chat ? chat.likes.map((k) => ITEMS[k]).filter(Boolean).map((it) => it.icon).join('') : '';
+  const mine = (state.items || []).filter((k, i, a) => a.indexOf(k) === i);
+  box.innerHTML = '';
+  const head = document.createElement('div'); head.className = 'npc-head';
+  head.textContent = `${d.name} · 好感 ${aff}（${stage.name}）`;
+  const line = document.createElement('div'); line.className = 'npc-line';
+  line.textContent = `“${d.text}”`;
+  const hint = document.createElement('div'); hint.className = 'npc-hint';
+  hint.textContent = `喜欢的礼物 ${likes || '暂无'} · 送喜欢的 +3 好感`;
+  box.append(head, line, hint);
+  const row = document.createElement('div'); row.className = 'npc-gifts';
+  for (const k of mine.slice(0, 10)) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'npc-gift';
+    b.textContent = `${ITEMS[k].icon} ${ITEMS[k].name}`;
+    b.addEventListener('click', () => giftNpc(k));
+    row.appendChild(b);
+  }
+  if (!mine.length) row.textContent = '口袋空空的，先去互动收集些小东西吧。';
+  box.appendChild(row);
+}
+function renderShop() {
+  const grid = $('#shopGrid');
+  if (!grid) return;
+  grid.innerHTML = '';
+  for (const [id, def] of Object.entries(SHOP_ITEMS)) {
+    const owned = (state.bought || []).includes(id);
+    const card = document.createElement('div'); card.className = 'shop-card' + (owned ? ' owned' : '');
+    const icon = document.createElement('div'); icon.className = 'shop-icon'; icon.textContent = def.icon;
+    const name = document.createElement('div'); name.className = 'shop-name'; name.textContent = def.name;
+    const sub = document.createElement('div'); sub.className = 'shop-sub'; sub.textContent = def.sub || '';
+    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'shop-buy';
+    btn.textContent = owned ? '已兑换' : `${def.cost} 币`;
+    btn.disabled = owned || state.coins < def.cost;
+    btn.addEventListener('click', () => { if (send({ t: 'buy', id })) showToast(`🛒 兑换了「${def.name}」`, 1600, true); });
+    card.append(icon, name, sub, btn);
+    grid.appendChild(card);
+  }
+  const coin = $('#shopCoins');
+  if (coin) coin.textContent = `🪙 ${state.coins}`;
+}
+function setShopOpen(open) {
+  state.shopOpen = Boolean(open);
+  const p = $('#shopPanel');
+  if (p) { p.classList.toggle('open', state.shopOpen); p.setAttribute('aria-hidden', String(!state.shopOpen)); }
+  if (state.shopOpen) { closeAllPanelsExcept('shop'); renderShop(); }
+}
+function renderAchievements() {
+  const list = $('#achList');
+  if (!list) return;
+  list.innerHTML = '';
+  const done = new Set(state.achievements || []);
+  for (const [id, def] of Object.entries(ACHIEVEMENTS)) {
+    const row = document.createElement('div'); row.className = 'ach-row' + (done.has(id) ? ' done' : '');
+    const i = document.createElement('span'); i.className = 'ach-icon'; i.textContent = def.icon;
+    const t = document.createElement('span'); t.className = 'ach-text';
+    t.textContent = `${def.title} · ${def.sub}${done.has(id) ? ' ✓' : ''}`;
+    row.append(i, t);
+    list.appendChild(row);
+  }
+}
+function setAchOpen(open) {
+  state.achOpen = Boolean(open);
+  const p = $('#achPanel');
+  if (p) { p.classList.toggle('open', state.achOpen); p.setAttribute('aria-hidden', String(!state.achOpen)); }
+  if (state.achOpen) { closeAllPanelsExcept('ach'); renderAchievements(); }
+}
+function renderDaily() {
+  const box = $('#dailyBody');
+  if (!box) return;
+  const d = state.daily || {};
+  const today = questDateKey();
+  const claimed = d.day === today && d.claimed;
+  const streak = d.streak || 0;
+  const reward = DAILY_REWARDS[Math.min(streak, DAILY_REWARDS.length - 1)];
+  box.innerHTML = '';
+  const info = document.createElement('div'); info.className = 'daily-info';
+  info.textContent = `连续签到 ${streak} 天 · 今日奖励 ${reward} 币`;
+  const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'daily-btn';
+  btn.textContent = claimed ? '今日已签到 ✓' : '签到领币'; btn.disabled = claimed;
+  btn.addEventListener('click', () => { if (send({ t: 'daily' })) showToast('📅 签到成功', 1600, true); });
+  const week = document.createElement('div'); week.className = 'daily-week';
+  week.textContent = DAILY_REWARDS.map((r, i) => `${i + 1}天:${r}`).join('  ');
+  box.append(info, btn, week);
+}
+function setDailyOpen(open) {
+  state.dailyOpen = Boolean(open);
+  const p = $('#dailyPanel');
+  if (p) { p.classList.toggle('open', state.dailyOpen); p.setAttribute('aria-hidden', String(!state.dailyOpen)); }
+  if (state.dailyOpen) { closeAllPanelsExcept('daily'); renderDaily(); }
+}
+function renderAlbum() {
+  const grid = $('#albumGrid');
+  if (!grid) return;
+  grid.innerHTML = '';
+  const photos = (state.photos || []).slice().reverse();
+  if (!photos.length) { grid.textContent = '还没有拍下照片，按 V 进入拍照模式，再点「保存画面」。'; return; }
+  for (const ph of photos) {
+    const card = document.createElement('div'); card.className = 'album-card';
+    const t = document.createElement('div'); t.className = 'album-time';
+    const d = new Date(ph.ts);
+    t.textContent = `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    const n = document.createElement('div'); n.className = 'album-name'; n.textContent = ph.spot || '雨夜随手拍';
+    card.append(t, n);
+    grid.appendChild(card);
+  }
+}
+function setAlbumOpen(open) {
+  state.albumOpen = Boolean(open);
+  const p = $('#albumPanel');
+  if (p) { p.classList.toggle('open', state.albumOpen); p.setAttribute('aria-hidden', String(!state.albumOpen)); }
+  if (state.albumOpen) { closeAllPanelsExcept('album'); renderAlbum(); }
+}
+function setActOpen(open) {
+  state.actOpen = Boolean(open);
+  const p = $('#actPanel');
+  if (p) { p.classList.toggle('open', state.actOpen); p.setAttribute('aria-hidden', String(!state.actOpen)); }
+  if (state.actOpen) { closeAllPanelsExcept('act'); renderAct(); }
+}
+function renderAct() {
+  const list = $('#actTargets');
+  if (!list) return;
+  list.innerHTML = '';
+  const me = state.me;
+  const near = me ? [...state.players.values()].filter((p) => p.id !== me.id && p.zone === me.zone && Math.hypot(p.x - me.x, p.y - me.y) <= ACT_RANGE) : [];
+  if (!near.length) { list.textContent = `身边 ${ACT_RANGE} 步内没有其他玩家。`; return; }
+  for (const p of near) {
+    const row = document.createElement('div'); row.className = 'act-row';
+    const nm = document.createElement('span'); nm.className = 'act-name'; nm.textContent = p.name;
+    const btns = document.createElement('span'); btns.className = 'act-btns';
+    for (const [id, def] of Object.entries(PLAYER_ACTS)) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'act-btn';
+      b.textContent = def.icon; b.title = def.name;
+      b.addEventListener('click', () => { if (send({ t: 'act', a: id, to: p.id })) showToast(`${def.icon} ${def.name} → ${p.name}`, 1400, true); });
+      btns.appendChild(b);
+    }
+    row.append(nm, btns);
+    list.appendChild(row);
+  }
+}
+function closeAllPanelsExcept(keep) {
+  if (keep !== 'act' && state.actOpen) setActOpen(false);
+  if (keep !== 'shop' && state.shopOpen) setShopOpen(false);
+  if (keep !== 'ach' && state.achOpen) setAchOpen(false);
+  if (keep !== 'daily' && state.dailyOpen) setDailyOpen(false);
+  if (keep !== 'album' && state.albumOpen) setAlbumOpen(false);
+  if (keep !== 'npc' && state.npcDialogOpen) closeNpcDialog();
+}
+function renderAllSocial() {
+  renderNpcPanel(); renderShop(); renderAchievements(); renderDaily(); renderAlbum(); renderPassport();
+}
+function recordPhoto() {
+  const spot = (state.me && state.me.zone) || 'street';
+  if (send({ t: 'photo', spot, ts: Date.now() })) showToast('🖼 已存入相册', 1400, true);
+}
+
+// ---------------------------------------------------------------------------
 // 画质档位（高 / 中 / 低 / 自动）
 // ---------------------------------------------------------------------------
 
@@ -2735,6 +3073,8 @@ function cycleQuality() {
   const order = ['auto', 'high', 'mid', 'low'];
   const next = order[(order.indexOf(state.quality) + 1) % order.length];
   state.quality = next;
+  fpsGuard.downgraded = false;
+  fpsGuard.slow = 0;
   curQuality = resolveQuality();
   renderer.setQuality(curQuality);
   saveProfile();
@@ -2785,6 +3125,7 @@ function exportPhoto() {
     a.click();
     a.remove();
     showToast('📷 照片已保存到下载文件夹', 2200, true);
+    recordPhoto();
   } catch (err) {
     showToast('保存失败：' + (err && err.message ? err.message : '浏览器限制'), 2600);
   }
@@ -2926,6 +3267,21 @@ function updateMood() {
     if (done[state.lastEventKind]) showToast(done[state.lastEventKind], 2200);
   }
   state.lastEventKind = ev.kind;
+  // 事件可参与按钮：有可参与事件时显示，跨周期重置进度
+  const btnEv = $('#btnEvent');
+  if (btnEv) {
+    const task = ev.kind && EVENT_TASKS[ev.kind] ? EVENT_TASKS[ev.kind] : null;
+    btnEv.hidden = !task || !state.joined;
+    if (task) {
+      const cycle = Math.floor(sNow / 150000);
+      if (state._evCycle !== cycle) { state._evCycle = cycle; state.eventCount = 0; state.eventDone = false; }
+      const iconEl = $('#eventIcon');
+      const progEl = $('#eventProgress');
+      if (iconEl) iconEl.textContent = task.icon;
+      if (progEl) progEl.textContent = state.eventDone ? '完成' : `${Math.min(state.eventCount, task.goal)}/${task.goal}`;
+      btnEv.title = `${ev.label} · ${task.title}（H / 点击参与）`;
+    }
+  }
   // 共撑一把伞：靠近同样撑伞的人时提示一次
   const me = state.me;
   if (me && me.umbrella && !me.ride) {
@@ -2980,4 +3336,4 @@ initLobby();
 requestAnimationFrame(loop);
 
 // 调试 / 自动化测试句柄（不影响游戏逻辑）
-window.__RAINY__ = { state, renderer, radio, send, doInteract, openMinigame, mgHit, setPhotoMode, savePhoto, cycleQuality, setPassportOpen, setQuestOpen, setBoardOpen, renderBag, renderQuest, renderBoard, submitBoard, sendGift };
+window.__RAINY__ = { state, renderer, radio, send, doInteract, openMinigame, mgHit, setPhotoMode, savePhoto, cycleQuality, setPassportOpen, setQuestOpen, setBoardOpen, renderBag, renderQuest, renderBoard, submitBoard, sendGift, talkToNpc, giftNpc, setShopOpen, setAchOpen, setDailyOpen, setAlbumOpen, setActOpen, nearestNpc, recordPhoto };

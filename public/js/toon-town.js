@@ -3580,6 +3580,48 @@ export function buildTown(v) {
     v.glowPool(fg, 9.4, 0.034, z0 - 1.1, 7.2, 4.0, 0xffa86a, 0.24);
   })();
 
+  // ============================ 扩建五景：图书馆 / 花房 / 旧仓库 / 钟楼 / 水族馆 ============================
+  (function expandedFacades() {
+    const list = [
+      { id: 'library', x0: 15, x1: 23, z0: 21, z1: 27, h: 3.8, at: 19, side: 'N', wall: 0xd9cdb4, wallD: 0xa89b7f, trim: 0x4a3f30, roof: 0x3a3228, glow: 0xffd98a, title: '雨夜图书馆', sub: '通宵阅览 · 借一本书', win: 0xffe9bf },
+      { id: 'flower', x0: 24, x1: 32, z0: 60, z1: 66, h: 3.6, at: 28, side: 'N', wall: 0xcfe0d0, wallD: 0x93b197, trim: 0x35543c, roof: 0x2c4534, glow: 0xff9ec4, title: '雨夜花房', sub: '深夜花店 · 带花回家', win: 0xffd0e4 },
+      { id: 'warehouse', x0: 49, x1: 57, z0: 58, z1: 64, h: 3.8, at: 53, side: 'S', wall: 0x8a8a92, wallD: 0x5c5c66, trim: 0x2f2f36, roof: 0x24242c, glow: 0xffc06a, title: '旧仓库', sub: '南站旧仓 · 谜题小屋', win: 0xffd9a0 },
+      { id: 'tower', x0: 40, x1: 48, z0: 110, z1: 116, h: 4.2, at: 44, side: 'N', wall: 0xb9b2a2, wallD: 0x8a8272, trim: 0x3a3830, roof: 0x2a2820, glow: 0xffd98a, title: '雨夜钟楼', sub: '登顶俯瞰 · 全镇夜景', win: 0xffeec4 },
+      { id: 'aquarium', x0: 30, x1: 39, z0: 108, z1: 114, h: 3.8, at: 34.5, side: 'N', wall: 0x9fc6dd, wallD: 0x5f92b0, trim: 0x1f3b52, roof: 0x18364f, glow: 0x6fe0ff, title: '南岸水族馆', sub: '深海水光 · 雨夜看海', win: 0xbff0ff },
+    ];
+    for (const c of list) {
+      const fg = v.group(g); v.facades[c.id] = fg;
+      const R = INTERIOR_BY_ID[c.id], RH = R.roomH;
+      const wall = K.toon(c.wall), wallD = K.toon(c.wallD), trim = K.toon(c.trim), roof = K.toon(c.roof);
+      // 上半楼体（净高以上），进屋时随立面剖开
+      v.box(fg, c.x0, c.x1, RH, c.h, c.z0, c.z1, wall);
+      v.box(fg, c.x0 - 0.16, c.x1 + 0.16, c.h - 0.12, c.h, c.z0 - 0.16, c.z1 + 0.16, roof);
+      v.box(fg, c.x0 - 0.28, c.x1 + 0.28, c.h, c.h + 0.3, c.z0 - 0.28, c.z1 + 0.28, trim);
+      const front = c.side === 'S' ? c.z1 : c.z0;
+      const out = c.side === 'S' ? 1 : -1;
+      const gl = c.at - 1.0, gr = c.at + 1.0;
+      // 门两侧发光窗
+      for (const [wx0, wx1] of [[c.x0 + 0.4, gl - 0.15], [gr + 0.15, c.x1 - 0.4]]) {
+        if (wx1 - wx0 < 0.4) continue;
+        v.box(fg, wx0, wx1, 0.85, 2.4, front - (out < 0 ? 0.06 : 0), front + (out > 0 ? 0.06 : 0), wallD);
+        v.plane(fg, wx1 - wx0 - 0.16, 1.4, K.glowMap(v.T.litWindow2, 1.0), (wx0 + wx1) / 2, 1.6, front + out * 0.072);
+      }
+      // 门楣灯带
+      v.box(fg, gl, gr, 2.4, 2.62, front + (out < 0 ? -0.12 : 0), front + (out > 0 ? 0.12 : 0), trim);
+      v.box(fg, gl + 0.1, gr - 0.1, 2.44, 2.58, front + out * 0.14, front + out * 0.12, K.glow(c.glow, 1.2), { cast: false });
+      // 门口两盏壁灯
+      for (const lx of [gl - 0.32, gr + 0.32]) {
+        v.box(fg, lx - 0.13, lx + 0.13, 1.5, 1.9, front + out * 0.16, front + out * 0.1, K.glow(c.glow, 1.35), { cast: false });
+        v.glowSprite(fg, lx, 1.7, front + out * 0.3, 1.2, 1.6, c.glow, 0.3);
+      }
+      // 屋顶大招牌
+      const midY = c.h + 0.62;
+      v.plane(fg, Math.min(c.x1 - c.x0 - 0.8, 4.6), 0.8, K.glowMap(makeSign(768, 128, '#' + c.trim.toString(16).padStart(6, '0'), c.title, c.sub, '#fff6e8', '#' + c.glow.toString(16).padStart(6, '0'), '#' + c.wallD.toString(16).padStart(6, '0')), 1.34), (c.x0 + c.x1) / 2, midY, front + out * 0.16);
+      v.glowSprite(fg, c.at, 1.9, front + out * 0.7, (c.x1 - c.x0) * 0.9, 3.2, c.glow, 0.24);
+      v.glowPool(fg, c.at, 0.034, front + out * 1.0, (c.x1 - c.x0) * 0.9, 4.0, c.glow, 0.2);
+    }
+  })();
+
   // ============================ 南岸新区：河堤夜市 · 雨夜食集 · 许愿树 · 南岸绿地 ============================
   (function southBank() {
     const T = (canvas, rx, rz) => tiledMat(v, canvas, rx, rz);

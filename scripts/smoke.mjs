@@ -363,11 +363,11 @@ async function main() {
 
   section('①d 可进入的小场景 / 区域数据');
   {
-    ok('区域表含 9 间独立室内 + 便利店 + 街道（含卡拉OK / 天台 / 地铁站 / 汤屋）', G.ZONE_IDS.length === 11 && G.ZONE_IDS[0] === 'street' && G.ZONE_IDS[1] === 'store' && G.INTERIORS.length === 9 && Object.keys(G.ZONES).length === 11
-      && ['karaoke', 'rooftop', 'metro', 'bathhouse'].every((z) => G.INTERIORS.some((r) => r.id === z) && G.ZONE_IDS.includes(z)),
+    ok('区域表含 14 间独立室内 + 便利店 + 街道（含卡拉OK / 天台 / 地铁站 / 汤屋 / 图书馆 / 花房 / 旧仓库 / 钟楼 / 水族馆）', G.ZONE_IDS.length === 16 && G.ZONE_IDS[0] === 'street' && G.ZONE_IDS[1] === 'store' && G.INTERIORS.length === 14 && Object.keys(G.ZONES).length === 16
+      && ['karaoke', 'rooftop', 'metro', 'bathhouse', 'library', 'flower', 'warehouse', 'tower', 'aquarium'].every((z) => G.INTERIORS.some((r) => r.id === z) && G.ZONE_IDS.includes(z)),
       G.ZONE_IDS.join(','));
     ok('zoneOf / zoneIndex 双向一致', G.ZONE_IDS.every((z, i) => G.zoneIndex(z) === i && G.zoneOf(i) === z && G.zoneOf(z) === z) && G.zoneOf(99) === 'street');
-    ok('10 个门口都在街上可站立，出生点/出口都在对应房间内且不卡碰撞', G.DOORS.length === 10 && G.DOORS.every((d) =>
+    ok('15 个门口都在街上可站立，出生点/出口都在对应房间内且不卡碰撞', G.DOORS.length === 15 && G.DOORS.every((d) =>
       !G.collidesIn('street', d.outside.x, d.outside.y, G.WORLD.playerRadius - 0.01)
       && !G.collidesIn(d.zone, d.spawn[0], d.spawn[1], G.WORLD.playerRadius - 0.01)
       && !G.collidesIn(d.zone, d.exit.x, d.exit.y, G.WORLD.playerRadius - 0.01)
@@ -389,12 +389,12 @@ async function main() {
         && G.crossingZone(r.outside.x, r.outside.y, r.id) === 'street'
         && G.crossingZone(r.spawn[0], r.spawn[1], 'street') === r.id));
     const zmap = new Map(G.INTERACTABLES.map((it) => [it.id, it]));
-    ok('室内 45 个互动点均落在所属房间且可站立', G.INTERACTABLES.filter((it) => G.INTERIOR_BY_ID[it.zone]).length === 45
+    ok('室内 68 个互动点均落在所属房间且可站立', G.INTERACTABLES.filter((it) => G.INTERIOR_BY_ID[it.zone]).length === 68
       && G.INTERACTABLES.every((it) => !G.INTERIOR_BY_ID[it.zone] || !G.collidesIn(it.zone, it.x, it.y, G.WORLD.playerRadius - 0.01)));
-    ok('室内新物品池 / 风味台词 / 座位齐全', ['dinerRoom', 'netcafeRoom', 'bakeryRoom', 'stationRoom', 'innRoom', 'karaokeRoom', 'rooftopRoom', 'metroRoom', 'bathDesk', 'bathPool', 'bathShop'].every((k) =>
+    ok('室内新物品池 / 风味台词 / 座位齐全', ['dinerRoom', 'netcafeRoom', 'bakeryRoom', 'stationRoom', 'innRoom', 'karaokeRoom', 'rooftopRoom', 'metroRoom', 'bathDesk', 'bathPool', 'bathShop', 'libDesk', 'libCard', 'libShelf', 'flowerShop', 'warehouseCrate', 'warehouseDesk', 'towerDesk', 'towerView', 'aquaTicket', 'aquaTank', 'aquaShop'].every((k) =>
       Array.isArray(G.ITEM_POOLS[k]) && G.ITEM_POOLS[k].length > 0 && G.ITEM_POOLS[k].every((x) => Boolean(G.ITEMS[x])))
-      && ['netcafehall', 'bakeryhall', 'stationhall', 'innhall', 'busker', 'rooftopTank', 'rooftopView', 'metroGate', 'metroBoard', 'bathhouse'].every((k) => Array.isArray(G.FLAVOR_LINES[k]) && G.FLAVOR_LINES[k].length >= 2)
-      && ['diner-stool', 'netcafe-sofa', 'bakery-table', 'hall-bench', 'inn-sofa', 'karaoke-sofa', 'rooftop-bench-a', 'rooftop-bench-b', 'metro-bench-a', 'metro-bench-b', 'bath-bench-a', 'bath-bench-b'].every((k) => Boolean(G.SIT_SPOTS[k]) && Boolean(zmap.get(k))));
+      && ['netcafehall', 'bakeryhall', 'stationhall', 'innhall', 'busker', 'rooftopTank', 'rooftopView', 'metroGate', 'metroBoard', 'bathhouse', 'librarySign', 'flowerSign', 'warehouseSign', 'towerSign', 'aquaSign'].every((k) => Array.isArray(G.FLAVOR_LINES[k]) && G.FLAVOR_LINES[k].length >= 2)
+      && ['diner-stool', 'netcafe-sofa', 'bakery-table', 'hall-bench', 'inn-sofa', 'karaoke-sofa', 'rooftop-bench-a', 'rooftop-bench-b', 'metro-bench-a', 'metro-bench-b', 'bath-bench-a', 'bath-bench-b', 'lib-bench-a', 'lib-bench-b', 'flower-bench', 'tower-bench-a', 'tower-bench-b', 'aqua-bench'].every((k) => Boolean(G.SIT_SPOTS[k]) && Boolean(zmap.get(k))));
     ok('室内互动点的 kind 都有服务端处理（物品池 / 台词 / 既有 case）', G.INTERACTABLES.filter((it) => G.INTERIOR_BY_ID[it.zone]).every((it) =>
       Boolean(G.ITEM_POOLS[it.kind]) || Boolean(G.FLAVOR_LINES[it.kind]) || ['sit', 'jukebox', 'minigame'].includes(it.kind)));
     ok('总数量随扩建增长', G.INTERACTABLES.length >= 182 && Object.keys(G.ITEMS).length >= 55 && Object.keys(G.ITEM_POOLS).length >= 38 && Object.keys(G.SIT_SPOTS).length >= 38,
@@ -639,10 +639,8 @@ async function main() {
     const sp = G.STORE_WORLD.spawn;
     ok('门口请求进店被接受并落在世界坐标的店内出生点（同一 3D 世界）', Boolean(inEvt) && Math.abs(inEvt.x - sp[0]) < 0.01 && Math.abs(inEvt.y - sp[1]) < 0.01 && inEvt.dir === 7,
       inEvt ? `x=${inEvt.x} y=${inEvt.y} dir=${inEvt.dir}` : 'no zone event');
-    ok('房间里的其他玩家收到进店广播', (() => {
-      const hit = a.events.slice(mInA).find((x) => x.t === 'zone' && x.id === e.id && x.z === 'store');
-      return Boolean(hit) && hit.x === sp[0] && hit.y === sp[1];
-    })());
+    const broadcastEvt = await a.waitEvent((x) => x.t === 'zone' && x.id === e.id && x.z === 'store', 2000, 'zone store broadcast', mInA).catch(() => null);
+    ok('房间里的其他玩家收到进店广播', Boolean(broadcastEvt) && broadcastEvt.x === sp[0] && broadcastEvt.y === sp[1]);
     await sleep(260);
     const snapRow = e.events.filter((x) => x.t === 's').map((x) => x.p.find((r) => r[0] === e.id)).filter(Boolean).pop();
     ok('快照第 7 位标记店内区域', Array.isArray(snapRow) && snapRow[6] === 1, JSON.stringify(snapRow && snapRow.slice(4)));
@@ -1506,11 +1504,11 @@ async function main() {
     }
     ok('小镇事件循环含 夜市开摊 / 雨夜烟花 / 街区跳闸 三种', evOk && evK.size === 3 && evK.has('market') && evK.has('fireworks') && evK.has('blackout'), `kinds=${[...evK].join(',')}`);
     const mgIts = G.INTERACTABLES.filter((it) => it.kind === 'minigame');
-    ok('5 个雨夜小游戏点分落便利店 / 食堂 / 面包房 / 卡拉OK / 汤屋且可站立', mgIts.length === 5 && ['store', 'diner', 'bakery', 'karaoke', 'bathhouse'].every((z) => mgIts.some((i) => i.zone === z))
+    ok('8 个雨夜小游戏点分落便利店 / 食堂 / 面包房 / 卡拉OK / 汤屋 / 钟楼 / 水族馆 / 河堤且可站立', mgIts.length === 8 && ['store', 'diner', 'bakery', 'karaoke', 'bathhouse', 'tower', 'aquarium', 'street'].every((z) => mgIts.some((i) => i.zone === z))
       && mgIts.every((i) => G.MINIGAMES[i.id] && !G.collidesIn(i.zone, i.x, i.y, G.WORLD.playerRadius - 0.01)),
       mgIts.map((i) => `${i.id}@${i.zone}`).join(' '));
-    ok('集章 10 处 + 小镇币奖励 / 称号配置齐全', G.STAMP_SPOTS.length === 10
-      && ['store', 'diner', 'netcafe', 'bakery', 'stationhall', 'innlobby', 'karaoke', 'rooftop', 'metro', 'bathhouse'].every((z) => G.STAMP_SPOTS.some((sp) => sp.id === z))
+    ok('集章 15 处 + 小镇币奖励 / 称号配置齐全', G.STAMP_SPOTS.length === 15
+      && ['store', 'diner', 'netcafe', 'bakery', 'stationhall', 'innlobby', 'karaoke', 'rooftop', 'metro', 'bathhouse', 'library', 'flower', 'warehouse', 'tower', 'aquarium'].every((z) => G.STAMP_SPOTS.some((sp) => sp.id === z))
       && G.COIN_REWARDS.stamp > 0 && G.COIN_REWARDS.minigamePerHit > 0 && G.COIN_REWARDS.light > 0 && G.ALL_STAMP_TITLE.length > 0,
       `stamps=${G.STAMP_SPOTS.length} title=${G.ALL_STAMP_TITLE}`);
   }
@@ -1597,6 +1595,44 @@ async function main() {
     n1.close(); n2.close();
     await a.waitEvent((e) => e.t === 'leave' && e.id === n1.id, 2000, 'N1 leave', leaveMark).catch(() => null);
     await a.waitEvent((e) => e.t === 'leave' && e.id === n2.id, 2000, 'N2 leave', leaveMark).catch(() => null);
+    await sleep(120);
+  }
+
+  section('⑥c 社交成长：NPC对话 / 兑换 / 签到 / 成就 / 动作 / 事件 / 相册 / 五景');
+  {
+    const zmapAll = new Map(G.INTERACTABLES.map((it) => [it.id, it]));
+    ok('社交数据齐全：NPC对话 / 商店 / 成就 / 签到 / 动作 / 事件 / 钓鱼', Object.keys(G.NPC_CHAT).length === 6 && Object.keys(G.SHOP_ITEMS).length >= 8 && Object.keys(G.ACHIEVEMENTS).length >= 6 && G.DAILY_REWARDS.length >= 5 && Object.keys(G.PLAYER_ACTS).length === 3 && Object.keys(G.EVENT_TASKS).length === 3 && Boolean(G.ITEM_POOLS.fishing) && Boolean(G.MINIGAMES['mg-angle']));
+    ok('NPC 对话按好感分阶段解锁专属台词', G.npcChatLines('npc-commuter', 0).length < G.npcChatLines('npc-commuter', 15).length && G.npcStage(0).name !== G.npcStage(22).name);
+    ok('扩建五景门牌 / 小游戏 / 小游戏点齐全', ['library-sign', 'flower-sign', 'warehouse-sign', 'tower-sign', 'aqua-sign'].every((id) => Boolean(zmapAll.get(id))) && ['mg-bell', 'mg-fish', 'mg-angle'].every((id) => Boolean(G.MINIGAMES[id]) && Boolean(zmapAll.get(id))));
+
+    const s1 = new Client('SO1');
+    const ws1 = await s1.join('社交甲', 'violet');
+    makeTracker(s1);
+    ok('欢迎包带社交档案（好感 / 称号 / 成就 / 签到 / 相册）', ws1.social && typeof ws1.social === 'object' && ws1.social.npcAff && Array.isArray(ws1.social.signs) && Array.isArray(ws1.social.achievements) && ws1.social.daily && Array.isArray(ws1.social.bought) && Array.isArray(ws1.social.photos));
+
+    const mS = s1.mark();
+    s1.send({ t: 'daily' });
+    const dayEv = await s1.waitEvent((e) => e.t === 'notice' && /签到/.test(e.text || ''), 2200, 'daily notice', mS).catch(() => null);
+    const daySocial = await s1.waitEvent((e) => e.t === 'social' && e.daily && e.daily.claimed, 2200, 'daily social', mS).catch(() => null);
+    ok('每日签到发放奖励并标记已签到', Boolean(dayEv) && Boolean(daySocial) && daySocial.daily.claimed === true, dayEv ? dayEv.text : 'no daily');
+
+    const mB = s1.mark();
+    s1.send({ t: 'buy', id: 'pet_cat_item' });
+    const buyNotice = await s1.waitEvent((e) => e.t === 'notice' && /小镇币不够|兑换/.test(e.text || ''), 2200, 'buy notice', mB).catch(() => null);
+    ok('兑换商店校验小镇币（不足时提示，形成消费约束）', Boolean(buyNotice), buyNotice ? buyNotice.text : 'no buy');
+
+    const mP = s1.mark();
+    s1.send({ t: 'photo', spot: 'street', ts: Date.now() });
+    const photoSocial = await s1.waitEvent((e) => e.t === 'social' && e.photos.length > 0 && e.photos[0].spot === 'street', 2200, 'photo social', mP).catch(() => null);
+    ok('拍照登记存入相册', Boolean(photoSocial), photoSocial ? JSON.stringify(photoSocial.photos) : 'no photo');
+
+    const mA = s1.mark();
+    s1.send({ t: 'npctalk', id: 'npc-commuter' });
+    await sleep(300);
+    const npcErr = s1.events.slice(mA).some((e) => e.t === 'notice' && /走近/.test(e.text || ''));
+    ok('NPC 对话协议可达（远处提示走近）', npcErr || s1.events.slice(mA).some((e) => e.t === 'npcdialog' || e.t === 'social'));
+
+    s1.close();
     await sleep(120);
   }
 

@@ -1297,8 +1297,49 @@ kbd {
 .board-form input:focus { border-color: rgba(255, 210, 126, 0.55); }
 .board-form .send-btn { flex: none; padding: 0 12px; font-size: 12px; }
 @media (max-width: 760px) {
-  .quest-grid, .board-list { max-height: 34vh; }
+  .quest-grid, .board-list, .shop-grid, .ach-list, .album-grid { max-height: 34vh; }
 }
+
+/* 社交成长：镇民对话 / 兑换商店 / 成就 / 签到 / 相册 */
+.npc-body { padding: 4px 0 2px; }
+.npc-head { font-size: 12px; font-weight: 700; color: #ffd9a0; margin-bottom: 8px; }
+.npc-line { font-size: 13.5px; line-height: 1.7; color: #f4f8ff; padding: 12px 14px; border-radius: 12px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 210, 150, 0.22); }
+.npc-hint { font-size: 10.5px; color: #9fb1d2; margin: 8px 2px; }
+.npc-gifts { display: flex; flex-wrap: wrap; gap: 6px; max-height: 120px; overflow: auto; }
+.npc-gift { border: 1px solid rgba(255, 205, 150, 0.3); background: rgba(255, 255, 255, 0.06); color: #fff4e4; border-radius: 999px; padding: 5px 10px; font-size: 11px; cursor: pointer; }
+.npc-gift:hover { background: rgba(255, 205, 150, 0.2); }
+.shop-coins { font-size: 12px; color: #ffd98a; margin-left: 6px; }
+.shop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-height: 300px; overflow: auto; }
+.shop-card { padding: 10px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(160, 200, 255, 0.14); display: flex; flex-direction: column; gap: 4px; }
+.shop-card.owned { opacity: 0.6; }
+.shop-icon { font-size: 22px; }
+.shop-name { font-size: 12px; font-weight: 700; color: #fff2de; }
+.shop-sub { font-size: 10px; color: #9fb1d2; min-height: 24px; }
+.shop-buy { margin-top: auto; border: 1px solid rgba(255, 205, 150, 0.35); background: rgba(255, 205, 150, 0.14); color: #ffe0b0; border-radius: 9px; padding: 5px; font-size: 11px; cursor: pointer; }
+.shop-buy:disabled { opacity: 0.45; cursor: default; }
+.ach-list { display: grid; gap: 6px; max-height: 300px; overflow: auto; }
+.ach-row { display: flex; align-items: center; gap: 9px; padding: 8px 10px; border-radius: 11px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(160, 200, 255, 0.12); opacity: 0.55; }
+.ach-row.done { opacity: 1; border-color: rgba(255, 210, 126, 0.4); background: rgba(255, 200, 120, 0.09); }
+.ach-icon { font-size: 18px; }
+.ach-text { font-size: 11.5px; color: #eef5ff; line-height: 1.5; }
+.daily-body { text-align: center; padding: 8px 0; }
+.daily-info { font-size: 12.5px; color: #fff2de; margin-bottom: 12px; }
+.daily-btn { border: 1px solid rgba(255, 210, 126, 0.5); background: rgba(255, 200, 120, 0.18); color: #fff0d2; border-radius: 12px; padding: 9px 26px; font-size: 13px; font-weight: 700; cursor: pointer; }
+.daily-btn:disabled { opacity: 0.5; cursor: default; }
+.daily-week { font-size: 10px; color: #9fb1d2; margin-top: 12px; }
+.album-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-height: 300px; overflow: auto; font-size: 12px; color: #cbd8ef; }
+.album-card { padding: 10px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(160, 200, 255, 0.14); }
+.album-time { font-size: 10px; color: #8296b9; }
+.album-name { font-size: 12px; color: #fff2de; margin-top: 4px; }
+.act-list { display: grid; gap: 7px; max-height: 300px; overflow: auto; }
+.act-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 11px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(160, 200, 255, 0.14); }
+.act-name { flex: 1; font-size: 12px; color: #fff2de; }
+.act-btns { display: flex; gap: 5px; }
+.act-btn { width: 30px; height: 30px; border-radius: 9px; border: 1px solid rgba(255, 205, 150, 0.32); background: rgba(255, 205, 150, 0.12); color: #ffe0b0; font-size: 15px; cursor: pointer; }
+.act-btn:hover { background: rgba(255, 205, 150, 0.26); }
+.event-pill { border-color: rgba(255, 130, 110, 0.5) !important; background: rgba(255, 120, 100, 0.16) !important; animation: evpulse 1.6s ease-in-out infinite; }
+.event-pill[hidden] { display: none !important; }
+@keyframes evpulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 140, 110, 0.3); } 50% { box-shadow: 0 0 0 5px rgba(255, 140, 110, 0); } }
 
 .app.is-lobby .bag-fab,
 .app.is-lobby .bag-panel,
@@ -1560,11 +1601,18 @@ kbd {
 .mg-result { margin: 10px 0 0; text-align: center; font-size: 13px; color: #ffe4a3; font-weight: 700; min-height: 18px; }
 
 @media (max-width: 760px) {
-  .mini-row { gap: 5px; max-width: 66vw; }
-  .mini-pill { height: 30px; padding: 0 9px; font-size: 11px; gap: 4px; }
-  .passport-pill .pp-label { display: none; }
+  .mini-row { gap: 5px; max-width: 72vw; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; justify-content: flex-start; padding-bottom: 2px; }
+  .mini-row::-webkit-scrollbar { display: none; }
+  .mini-pill { height: 30px; padding: 0 9px; font-size: 11px; gap: 4px; flex: none; }
+  .passport-pill .pp-label, .quest-pill .pp-label, .event-pill .pp-label { display: none; }
   .passport-pill .coin-unit { display: none; }
   .photo-tip { font-size: 11px; }
   .stamp-grid { grid-template-columns: 1fr 1fr; gap: 6px; }
   .stamp { padding: 7px 8px; font-size: 11px; }
+  .shop-grid, .album-grid { grid-template-columns: 1fr; }
+  .act-btn { width: 34px; height: 34px; }
+}
+@media (min-width: 1400px) {
+  .shop-grid, .album-grid { grid-template-columns: repeat(3, 1fr); }
+  .bag-panel { max-width: 520px; }
 }

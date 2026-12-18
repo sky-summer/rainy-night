@@ -388,6 +388,93 @@ export const INTERIORS = Object.freeze([
       { id: 'neon2', x: 7.5, z: 2.9, w: 0.16, d: 1.5, h: 2.3, type: 'neon', text: '汤', solid: true },
     ],
   }),
+  makeRoom({
+    id: 'library', label: '雨夜图书馆', icon: '📚', sub: '通宵阅览 · 借一本书带走',
+    enter: '推开玻璃门走进雨夜图书馆', leave: '还了书回到雨夜街区',
+    origin: { x: 15, z: 21 }, size: { w: 8, d: 6, h: 3.8 },
+    door: { side: 'N', at: 19, w: 1.8 },
+    theme: { floor: 0x8a7a63, wall: 0xd9cdb4, trim: 0x4a3f30, accent: 0xffd98a, glow: 0xffe9bf, wood: 0x6b5238, ext: 0x4a4438 },
+    props: [
+      { id: 'neon', x: 0.5, z: 0.28, w: 2.4, d: 0.1, h: 0.9, type: 'neon', text: '雨夜图书馆', solid: true },
+      { id: 'desk', x: 0.6, z: 1.6, w: 2.6, d: 0.9, h: 1.05, type: 'counter', solid: true },
+      { id: 'card', x: 0.35, z: 0.6, w: 0.7, d: 0.7, h: 1.0, type: 'desk', solid: true },
+      { id: 'shelf-l', x: 0.4, z: 3.2, w: 0.6, d: 2.0, h: 2.4, type: 'shelf', solid: true },
+      { id: 'shelf-r', x: 6.8, z: 0.6, w: 0.6, d: 2.0, h: 2.4, type: 'shelf', solid: true },
+      { id: 'shelf-b', x: 3.4, z: 4.1, w: 0.6, d: 1.4, h: 2.4, type: 'shelf', solid: true },
+      { id: 'table', x: 5.0, z: 2.6, w: 1.3, d: 1.0, h: 0.76, type: 'table', solid: true },
+      { id: 'bench-a', x: 4.3, z: 3.9, w: 1.8, d: 0.6, h: 0.5, type: 'bench', solid: true },
+      { id: 'bench-b', x: 6.2, z: 3.9, w: 1.8, d: 0.6, h: 0.5, type: 'bench', solid: true },
+      { id: 'lamp', x: 5.0, z: 4.6, w: 0.5, d: 0.5, h: 1.7, type: 'lights', solid: true },
+    ],
+  }),
+  makeRoom({
+    id: 'flower', label: '雨夜花房', icon: '🌷', sub: '深夜花店 · 带一束花回家',
+    enter: '推开花房的玻璃门', leave: '抱着花回到雨夜街区',
+    origin: { x: 24, z: 60 }, size: { w: 8, d: 6, h: 3.6 },
+    door: { side: 'N', at: 28, w: 1.8 },
+    theme: { floor: 0x6f8a72, wall: 0xcfe0d0, trim: 0x35543c, accent: 0xff9ec4, glow: 0xffd0e4, wood: 0x6a8a6a, ext: 0x3f5a48 },
+    props: [
+      { id: 'neon', x: 0.5, z: 0.28, w: 2.0, d: 0.1, h: 0.9, type: 'neon', text: '雨夜花房', solid: true },
+      { id: 'counter', x: 0.6, z: 1.7, w: 2.4, d: 0.9, h: 1.0, type: 'counter', solid: true },
+      { id: 'plant-a', x: 0.3, z: 4.6, w: 0.8, d: 0.8, h: 1.3, type: 'planter', solid: true },
+      { id: 'plant-b', x: 4.6, z: 0.7, w: 0.8, d: 0.8, h: 1.3, type: 'planter', solid: true },
+      { id: 'plant-c', x: 6.9, z: 0.7, w: 0.8, d: 0.8, h: 1.3, type: 'planter', solid: true },
+      { id: 'bench', x: 2.0, z: 4.7, w: 2.0, d: 0.7, h: 0.5, type: 'bench', solid: true },
+      { id: 'table', x: 5.5, z: 3.2, w: 1.2, d: 1.0, h: 0.76, type: 'table', solid: true },
+      { id: 'plant-d', x: 7.0, z: 4.4, w: 0.7, d: 0.7, h: 1.6, type: 'plant', solid: true },
+    ],
+  }),
+  makeRoom({
+    id: 'warehouse', label: '旧仓库密室', icon: '🔎', sub: '南站旧仓 · 解开一屋谜题',
+    enter: '推开旧仓库生锈的铁门', leave: '带着线索回到雨夜街区',
+    origin: { x: 49, z: 58 }, size: { w: 8, d: 6, h: 3.8 },
+    door: { side: 'S', at: 53, w: 1.8 },
+    theme: { floor: 0x5a5a60, wall: 0x8a8a92, trim: 0x2f2f36, accent: 0xffc06a, glow: 0xffd9a0, wood: 0x6a5a4a, ext: 0x3a3a44 },
+    props: [
+      { id: 'neon', x: 0.5, z: 5.6, w: 2.2, d: 0.1, h: 0.9, type: 'neon', text: '旧仓库', solid: true },
+      { id: 'crate-a', x: 1.2, z: 1.0, w: 1.4, d: 1.2, h: 1.1, type: 'crate', solid: true },
+      { id: 'crate-b', x: 3.0, z: 1.0, w: 1.4, d: 1.2, h: 1.1, type: 'crate', solid: true },
+      { id: 'crate-c', x: 6.3, z: 1.0, w: 1.2, d: 1.2, h: 0.9, type: 'crate', solid: true },
+      { id: 'desk', x: 1.0, z: 3.8, w: 2.2, d: 0.9, h: 1.0, type: 'desk', solid: true },
+      { id: 'board', x: 4.4, z: 0.5, w: 1.8, d: 0.2, h: 2.0, type: 'board', solid: true },
+      { id: 'screen', x: 6.6, z: 3.6, w: 1.0, d: 0.6, h: 1.7, type: 'screen', solid: true },
+      { id: 'lights', x: 1.0, z: 4.6, w: 0.4, d: 0.4, h: 1.0, type: 'lights', solid: true },
+    ],
+  }),
+  makeRoom({
+    id: 'tower', label: '雨夜钟楼', icon: '🕰️', sub: '登顶俯瞰 · 全镇尽收眼底',
+    enter: '沿着旋梯登上雨夜钟楼', leave: '走下钟楼回到雨夜街区',
+    origin: { x: 40, z: 110 }, size: { w: 8, d: 6, h: 4.2 },
+    door: { side: 'N', at: 44, w: 1.8 },
+    theme: { floor: 0x7a7468, wall: 0xb9b2a2, trim: 0x3a3830, accent: 0xffd98a, glow: 0xffeec4, wood: 0x6a5a48, ext: 0x4a4840 },
+    props: [
+      { id: 'neon', x: 0.5, z: 0.28, w: 2.0, d: 0.1, h: 0.9, type: 'neon', text: '雨夜钟楼', solid: true },
+      { id: 'desk', x: 0.6, z: 1.6, w: 2.0, d: 0.9, h: 1.0, type: 'counter', solid: true },
+      { id: 'scope', x: 6.6, z: 1.6, w: 1.0, d: 1.0, h: 1.6, type: 'scope', solid: true },
+      { id: 'bench-a', x: 1.4, z: 4.7, w: 1.8, d: 0.6, h: 0.5, type: 'bench', solid: true },
+      { id: 'bench-b', x: 4.4, z: 4.7, w: 1.8, d: 0.6, h: 0.5, type: 'bench', solid: true },
+      { id: 'table', x: 5.4, z: 2.8, w: 1.0, d: 0.8, h: 0.76, type: 'table', solid: true },
+      { id: 'screen', x: 0.4, z: 5.0, w: 1.4, d: 0.2, h: 1.8, type: 'board', solid: true },
+      { id: 'lights', x: 7.0, z: 4.4, w: 0.4, d: 0.4, h: 1.8, type: 'lights', solid: true },
+    ],
+  }),
+  makeRoom({
+    id: 'aquarium', label: '南岸水族馆', icon: '🐠', sub: '深海水光 · 雨夜也能看海',
+    enter: '走进南岸水族馆', leave: '离开水族馆回到南岸',
+    origin: { x: 30, z: 108 }, size: { w: 9, d: 6, h: 3.8 },
+    door: { side: 'N', at: 34.5, w: 2.0 },
+    theme: { floor: 0x3a5f7a, wall: 0x9fc6dd, trim: 0x1f3b52, accent: 0x6fe0ff, glow: 0xbff0ff, wood: 0x3a5f7a, ext: 0x2a4a68 },
+    props: [
+      { id: 'neon', x: 0.5, z: 0.28, w: 2.4, d: 0.1, h: 0.9, type: 'neon', text: '南岸水族馆', solid: true },
+      { id: 'counter', x: 0.6, z: 1.7, w: 2.4, d: 0.9, h: 1.0, type: 'counter', solid: true },
+      { id: 'tank-a', x: 0.4, z: 2.0, w: 2.4, d: 0.8, h: 2.4, type: 'tank', solid: true },
+      { id: 'tank-b', x: 6.0, z: 0.7, w: 2.4, d: 0.8, h: 2.4, type: 'tank', solid: true },
+      { id: 'tank-c', x: 4.6, z: 3.8, w: 3.2, d: 1.0, h: 2.6, type: 'tank', solid: true },
+      { id: 'bench-a', x: 1.4, z: 4.6, w: 1.8, d: 0.6, h: 0.5, type: 'bench', solid: true },
+      { id: 'bench-b', x: 8.0, z: 3.6, w: 0.6, d: 1.8, h: 0.5, type: 'bench', solid: true },
+      { id: 'shop', x: 8.0, z: 1.2, w: 0.7, d: 0.9, h: 1.8, type: 'cabinet', solid: true },
+    ],
+  }),
 ]);
 
 export const INTERIOR_BY_ID = Object.freeze(Object.fromEntries(INTERIORS.map((r) => [r.id, r])));
@@ -741,9 +828,9 @@ export const SPAWN_POINTS = Object.freeze([
   // 南站铁道老仓区：南站前广场 / 社区绿地 / 篮球场 / 游乐角 / 停车场 / 西道口站台
   [28.0, 71.2],
   [12.8, 62.9],
-  [28.5, 62.95],
+  [28.5, 66.5],
   [40.4, 62.4],
-  [53.2, 63.1],
+  [53.8, 64.5],
   [7.15, 78.6],
   // 南岸新区：河堤夜市入口 / 食集街 / 河堤步道 / 南广场 / 绿地 / 地铁站门前
   [68.4, 85.8],
@@ -838,9 +925,9 @@ export const LIGHT_SPOTS = Object.freeze([
   // 南站铁道老仓区：绿地 / 球场 / 游乐角 / 停车场 / 镇南路 / 站台 / 河堤南段
   [9.4, 63.1],
   [18.6, 65.6],
-  [24.4, 62.8],
+  [23.7, 63.5],
   [39.6, 63.4],
-  [50.4, 62.9],
+  [50.4, 64.4],
   [57.6, 63.2],
   [23.2, 71.5],
   [31.6, 71.4],
@@ -858,7 +945,7 @@ export const LIGHT_SPOTS = Object.freeze([
   [50.5, 96.0], [55.0, 94.8], [59.5, 96.4], [63.2, 94.9], [51.2, 98.9], [57.5, 98.5],
   [48.0, 88.3], [54.0, 86.6], [58.8, 86.8], [63.0, 87.0],
   [48.2, 103.2], [50.2, 109.4], [58.6, 104.2], [62.8, 110.2], [52.4, 111.8], [59.6, 117.8], [53.0, 119.8], [61.6, 120.2],
-  [4.2, 87.4], [11.6, 92.2], [14.0, 100.8], [21.0, 95.4], [27.0, 90.2], [16.0, 102.6], [24.2, 106.4], [5.0, 112.6], [9.0, 118.6], [25.0, 120.4], [16.0, 118.0], [32.0, 112.0],
+  [4.2, 87.4], [11.6, 92.2], [14.0, 100.8], [21.0, 95.4], [27.0, 90.2], [16.0, 102.6], [24.2, 106.4], [5.0, 112.6], [9.0, 118.6], [25.0, 120.4], [16.0, 118.0], [33.0, 114.3],
 ]);
 
 export const TRAFFIC_CYCLE = 20000; // ms: 绿 8s → 黄 2s → 红 10s
@@ -1254,6 +1341,13 @@ export const SIT_SPOTS = Object.freeze({
   // 雨夜汤屋休息长椅
   'bath-bench-a': Object.freeze({ sitX: 7.3, sitY: 105.55, standX: 7.3, standY: 104.6, dir: 3 }),
   'bath-bench-b': Object.freeze({ sitX: 10.9, sitY: 105.55, standX: 10.9, standY: 104.6, dir: 3 }),
+  // 扩建五景座位
+  'lib-bench-a': Object.freeze({ sitX: 20.2, sitY: 25.2, standX: 19.6, standY: 24.4, dir: 3 }),
+  'lib-bench-b': Object.freeze({ sitX: 22.1, sitY: 25.2, standX: 22.1, standY: 24.4, dir: 3 }),
+  'flower-bench': Object.freeze({ sitX: 27.0, sitY: 65.05, standX: 27.0, standY: 64.25, dir: 3 }),
+  'tower-bench-a': Object.freeze({ sitX: 42.3, sitY: 115.0, standX: 42.3, standY: 114.2, dir: 3 }),
+  'tower-bench-b': Object.freeze({ sitX: 45.3, sitY: 115.0, standX: 45.3, standY: 114.2, dir: 3 }),
+  'aqua-bench': Object.freeze({ sitX: 32.3, sitY: 112.9, standX: 32.3, standY: 112.1, dir: 3 }),
 });
 // 兼容旧引用（默认老街长椅）
 export const BENCH_SPOT = SIT_SPOTS.bench;
@@ -1447,6 +1541,28 @@ export const ITEMS = Object.freeze({
   bath_sake: { name: '温热米酒', icon: '🍶' },
   bath_lantern: { name: '汤屋河灯', icon: '🏮' },
   bath_stamp: { name: '汤屋纪念印章', icon: '🪭' },
+  // 扩建五景：图书馆 / 花房 / 旧仓库密室 / 钟楼 / 水族馆
+  lib_book: { name: '借阅的小说', icon: '📕' },
+  lib_poem: { name: '夹着书签的诗集', icon: '📖' },
+  lib_card: { name: '图书馆借阅证', icon: '🪪' },
+  flower_bouquet: { name: '雨夜花束', icon: '💐' },
+  flower_seed: { name: '一包花种', icon: '🌱' },
+  flower_carnation: { name: '康乃馨', icon: '🌸' },
+  warehouse_key: { name: '旧仓库钥匙', icon: '🗝️' },
+  warehouse_clue: { name: '泛黄的线索卡', icon: '🗺️' },
+  warehouse_relic: { name: '旧唱片机零件', icon: '⚙️' },
+  tower_ticket: { name: '钟楼观景票', icon: '🎟️' },
+  tower_photo: { name: '全镇俯瞰照', icon: '🖼️' },
+  tower_bell: { name: '钟楼风铃', icon: '🔔' },
+  aqua_ticket: { name: '水族馆门票', icon: '🎫' },
+  aqua_shell: { name: '海螺贝壳', icon: '🐚' },
+  aqua_jelly: { name: '水母夜灯', icon: '🪼' },
+  // 钓鱼与宠物
+  fish_carp: { name: '雨夜锦鲤', icon: '🐟' },
+  fish_boot: { name: '旧雨靴（钓上来的）', icon: '🥾' },
+  fish_moon: { name: '月光水母', icon: '🌙' },
+  pet_cat: { name: '黑猫伙伴', icon: '🐈‍⬛' },
+  pet_dog: { name: '柴犬伙伴', icon: '🐕' },
 });
 export const ITEM_KEYS = Object.freeze(Object.keys(ITEMS));
 export const MAX_ITEMS = 16;
@@ -1499,6 +1615,20 @@ export const ITEM_POOLS = Object.freeze({
   bathDesk: ['bath_towel', 'bath_towel', 'bath_sake'],
   bathPool: ['bath_egg', 'bath_egg', 'bath_lantern'],
   bathShop: ['bath_stamp', 'bath_towel', 'bath_sake'],
+  // 扩建五景
+  libDesk: ['lib_book', 'lib_poem', 'lib_book'],
+  libShelf: ['lib_poem', 'lib_book', 'lib_card'],
+  libCard: ['lib_card', 'lib_card', 'lib_poem'],
+  flowerShop: ['flower_bouquet', 'flower_carnation', 'flower_seed'],
+  flowerBench: ['flower_seed', 'flower_carnation', 'flower_bouquet'],
+  warehouseCrate: ['warehouse_clue', 'warehouse_key', 'warehouse_clue'],
+  warehouseDesk: ['warehouse_relic', 'warehouse_clue', 'warehouse_key'],
+  towerDesk: ['tower_ticket', 'tower_bell', 'tower_ticket'],
+  towerView: ['tower_photo', 'tower_photo', 'tower_bell'],
+  aquaTicket: ['aqua_ticket', 'aqua_shell', 'aqua_ticket'],
+  aquaTank: ['aqua_shell', 'aqua_jelly', 'aqua_shell'],
+  aquaShop: ['aqua_jelly', 'aqua_ticket', 'aqua_shell'],
+  fishing: ['fish_carp', 'fish_moon', 'fish_boot'],
 });
 
 // 互动点：x/y 为可站立交互的位置；r 为可交互半径
@@ -1705,6 +1835,40 @@ export const INTERACTABLES = Object.freeze([
   { id: 'bath-bench-a', zone: 'bathhouse', x: 7.3, y: 104.6, r: 1.25, icon: '🪑', label: '汤屋休息长椅', verb: '坐下歇一会儿', kind: 'sit' },
   { id: 'bath-bench-b', zone: 'bathhouse', x: 10.9, y: 104.6, r: 1.25, icon: '🪑', label: '汤屋休息长椅', verb: '坐着吹吹晚风', kind: 'sit' },
   { id: 'bath-drinks', zone: 'bathhouse', x: 12.0, y: 104.9, r: 1.2, icon: '🍶', label: '汤屋小卖柜', verb: '买一瓶温热米酒', kind: 'bathShop' },
+  // ---------------- 扩建五景：门牌（街面） ----------------
+  { id: 'library-sign', zone: 'street', x: 19, y: 20.55, r: 1.35, icon: '📚', label: '雨夜图书馆门牌', verb: '推门进去借本书', kind: 'librarySign' },
+  { id: 'flower-sign', zone: 'street', x: 28, y: 59.55, r: 1.35, icon: '🌷', label: '雨夜花房门牌', verb: '推门进去看看花', kind: 'flowerSign' },
+  { id: 'warehouse-sign', zone: 'street', x: 53, y: 64.45, r: 1.35, icon: '🔎', label: '旧仓库铁门', verb: '推开铁门探一探', kind: 'warehouseSign' },
+  { id: 'tower-sign', zone: 'street', x: 44, y: 109.55, r: 1.35, icon: '🕰️', label: '钟楼入口', verb: '登上钟楼看夜景', kind: 'towerSign' },
+  { id: 'aqua-sign', zone: 'street', x: 34.5, y: 107.55, r: 1.35, icon: '🐠', label: '水族馆门牌', verb: '买票进去看海', kind: 'aquaSign' },
+  // ---------------- 扩建五景：室内 ----------------
+  { id: 'lib-desk', zone: 'library', x: 19.8, y: 21.6, r: 1.25, icon: '📖', label: '借阅台', verb: '借一本雨夜小说', kind: 'libDesk' },
+  { id: 'lib-card', zone: 'library', x: 20.5, y: 22.3, r: 1.25, icon: '🪪', label: '办证窗口', verb: '办一张借阅证', kind: 'libCard' },
+  { id: 'lib-shelf', zone: 'library', x: 20.5, y: 23.0, r: 1.25, icon: '📚', label: '诗集书架', verb: '抽一本诗集翻翻', kind: 'libShelf' },
+  { id: 'lib-bench-a', zone: 'library', x: 19.6, y: 24.4, r: 1.2, icon: '🪑', label: '阅览长椅', verb: '坐下读一会儿', kind: 'sit' },
+  { id: 'lib-bench-b', zone: 'library', x: 22.1, y: 24.4, r: 1.2, icon: '🪑', label: '阅览长椅', verb: '坐下翻两页', kind: 'sit' },
+  { id: 'flower-counter', zone: 'flower', x: 28.5, y: 62.0, r: 1.25, icon: '💐', label: '花店柜台', verb: '包一束雨夜花束', kind: 'flowerShop' },
+  { id: 'flower-plant', zone: 'flower', x: 27.4, y: 62.0, r: 1.25, icon: '🌱', label: '花苗架', verb: '领一包花种', kind: 'flowerShop' },
+  { id: 'flower-bench', zone: 'flower', x: 27.0, y: 64.25, r: 1.2, icon: '🪑', label: '花房长椅', verb: '坐下闻闻花香', kind: 'sit' },
+  { id: 'flower-table', zone: 'flower', x: 28.5, y: 63.4, r: 1.25, icon: '🌸', label: '包花台', verb: '扎一朵康乃馨', kind: 'flowerShop' },
+  { id: 'wh-crate', zone: 'warehouse', x: 51.0, y: 60.7, r: 1.25, icon: '📦', label: '旧木箱', verb: '翻出一张线索卡', kind: 'warehouseCrate' },
+  { id: 'wh-desk', zone: 'warehouse', x: 50.3, y: 60.7, r: 1.25, icon: '🗝️', label: '旧写字台', verb: '找到一把旧钥匙', kind: 'warehouseDesk' },
+  { id: 'wh-board', zone: 'warehouse', x: 54.6, y: 60.0, r: 1.25, icon: '🗺️', label: '线索板', verb: '拼起泛黄的线索', kind: 'warehouseCrate' },
+  { id: 'wh-screen', zone: 'warehouse', x: 54.6, y: 61.4, r: 1.25, icon: '⚙️', label: '旧唱片机', verb: '拆下一枚零件', kind: 'warehouseDesk' },
+  { id: 'tower-desk', zone: 'tower', x: 45.2, y: 110.6, r: 1.25, icon: '🎟️', label: '钟楼售票台', verb: '买一张观景票', kind: 'towerDesk' },
+  { id: 'tower-scope', zone: 'tower', x: 45.2, y: 111.3, r: 1.25, icon: '🔭', label: '观景望远镜', verb: '俯瞰整座雨夜镇', kind: 'towerView' },
+  { id: 'mg-bell', zone: 'tower', x: 43.1, y: 112.0, r: 1.35, icon: '🕰️', label: '报时铜钟', verb: '挑战「钟楼报时」小游戏', kind: 'minigame', game: 'mg-bell' },
+  { id: 'tower-bench-a', zone: 'tower', x: 42.3, y: 114.2, r: 1.2, icon: '🪑', label: '观景长椅', verb: '坐看雨夜灯火', kind: 'sit' },
+  { id: 'tower-bench-b', zone: 'tower', x: 45.3, y: 114.2, r: 1.2, icon: '🪑', label: '观景长椅', verb: '坐下歇歇脚', kind: 'sit' },
+  { id: 'aqua-counter', zone: 'aquarium', x: 32.7, y: 109.3, r: 1.25, icon: '🎫', label: '水族馆售票台', verb: '买一张门票', kind: 'aquaTicket' },
+  { id: 'aqua-tank', zone: 'aquarium', x: 35.5, y: 110.7, r: 1.3, icon: '🐚', label: '深海观赏缸', verb: '捡一枚海螺', kind: 'aquaTank' },
+  { id: 'mg-fish', zone: 'aquarium', x: 32.7, y: 111.4, r: 1.35, icon: '🐠', label: '喂食台', verb: '挑战「水族馆喂鱼」小游戏', kind: 'minigame', game: 'mg-fish' },
+  { id: 'aqua-bench', zone: 'aquarium', x: 32.3, y: 112.1, r: 1.2, icon: '🪑', label: '观鱼长椅', verb: '坐着看看鱼', kind: 'sit' },
+  { id: 'aqua-shop', zone: 'aquarium', x: 37.6, y: 110.7, r: 1.25, icon: '🪼', label: '海洋纪念品柜', verb: '挑一盏水母夜灯', kind: 'aquaShop' },
+  // ---------------- 钓鱼与宠物 ----------------
+  { id: 'fish-pier', zone: 'street', x: 68.4, y: 18, r: 1.3, icon: '🎣', label: '河堤钓位', verb: '甩竿钓一会儿鱼', kind: 'fishing' },
+  { id: 'fish-river', zone: 'street', x: 68.4, y: 26, r: 1.3, icon: '🎣', label: '码头钓位', verb: '在码头边垂钓', kind: 'fishing' },
+  { id: 'mg-angle', zone: 'street', x: 66, y: 22, r: 1.3, icon: '🎣', label: '雨夜垂钓台', verb: '挑战「雨夜垂钓」小游戏', kind: 'minigame', game: 'mg-angle' },
 ]);
 
 // ---------------------------------------------------------------------------
@@ -1749,6 +1913,13 @@ export function lightningAt(nowMs = Date.now()) {
 // ---------------------------------------------------------------------------
 // 小镇周期事件：夜市开摊 / 雨夜烟花 / 街区跳闸（3 分钟一轮，所有人同步）
 // ---------------------------------------------------------------------------
+/** 事件可参与配置：每个事件的全服目标次数与参与奖励 */
+export const EVENT_TASKS = Object.freeze({
+  market: Object.freeze({ icon: '🏮', title: '帮忙摆摊', goal: 8, reward: 4, verb: '帮忙支起夜市摊' }),
+  fireworks: Object.freeze({ icon: '🎆', title: '点亮烟花', goal: 6, reward: 5, verb: '点燃河堤烟花' }),
+  blackout: Object.freeze({ icon: '🔌', title: '抢修电路', goal: 6, reward: 6, verb: '合上街区电闸' }),
+});
+export const EVENT_COOLDOWN = 4000;
 export const TOWN_EVENT_CYCLE = 150000;
 const TOWN_EVENTS = Object.freeze([
   Object.freeze({ kind: 'market', label: '夜市开摊', icon: '🏮', sub: '夜市小摊与烤肠摊多送 2 枚小镇币', from: 0, to: 22000 }),
@@ -1782,6 +1953,11 @@ export const STAMP_SPOTS = Object.freeze([
   Object.freeze({ id: 'rooftop', label: '南岸天台', icon: '🌃' }),
   Object.freeze({ id: 'metro', label: '地铁雨夜镇站', icon: '🚇' }),
   Object.freeze({ id: 'bathhouse', label: '雨夜汤屋', icon: '♨️' }),
+  Object.freeze({ id: 'library', label: '雨夜图书馆', icon: '📚' }),
+  Object.freeze({ id: 'flower', label: '雨夜花房', icon: '🌷' }),
+  Object.freeze({ id: 'warehouse', label: '旧仓库密室', icon: '🔎' }),
+  Object.freeze({ id: 'tower', label: '雨夜钟楼', icon: '🕰️' }),
+  Object.freeze({ id: 'aquarium', label: '南岸水族馆', icon: '🐠' }),
 ]);
 
 export const COIN_REWARDS = Object.freeze({
@@ -1812,12 +1988,55 @@ export function questDateKey(ts = Date.now()) {
 
 export const ALL_STAMP_TITLE = '雨夜常客';
 
+/** 小镇币兑换商店：让委托/集章/小游戏产出的币有去处，形成经济闭环 */
+export const SHOP_ITEMS = Object.freeze({
+  skin_umbrella_md: Object.freeze({ id: 'skin_umbrella_md', icon: '☂️', name: '朱红伞面', sub: '换一把暖色雨伞', cost: 20, kind: 'skin' }),
+  skin_umbrella_blue: Object.freeze({ id: 'skin_umbrella_blue', icon: '🌂', name: '深海蓝伞', sub: '像水族馆的夜光', cost: 30, kind: 'skin' }),
+  honor_nightrider: Object.freeze({ id: 'honor_nightrider', icon: '🚌', name: '称号·夜行客', sub: '挂上专属称号', cost: 40, kind: 'title', title: '夜行客' }),
+  honor_bookworm: Object.freeze({ id: 'honor_bookworm', icon: '📚', name: '称号·书虫', sub: '爱读书的人', cost: 40, kind: 'title', title: '书虫' }),
+  honor_fishfriend: Object.freeze({ id: 'honor_fishfriend', icon: '🐠', name: '称号·海友', sub: '水族馆之友', cost: 45, kind: 'title', title: '海友' }),
+  gift_bouquet: Object.freeze({ id: 'gift_bouquet', icon: '💐', name: '花束礼盒', sub: '拆开是一束雨夜花', cost: 12, kind: 'item', item: 'flower_bouquet' }),
+  gift_jelly: Object.freeze({ id: 'gift_jelly', icon: '🪼', name: '水母灯礼盒', sub: '送给朋友的小夜灯', cost: 14, kind: 'item', item: 'aqua_jelly' }),
+  gift_sake: Object.freeze({ id: 'gift_sake', icon: '🍶', name: '温酒礼盒', sub: '汤屋同款米酒', cost: 10, kind: 'item', item: 'bath_sake' }),
+  pet_cat_item: Object.freeze({ id: 'pet_cat_item', icon: '🐈‍⬛', name: '黑猫伙伴', sub: '一只跟着你的雨夜黑猫', cost: 35, kind: 'pet', pet: 'cat' }),
+  pet_dog_item: Object.freeze({ id: 'pet_dog_item', icon: '🐕', name: '柴犬伙伴', sub: '一只跟着你的柴犬', cost: 40, kind: 'pet', pet: 'dog' }),
+});
+
+/** 称号库：集齐章 / 兑换 / 成就都会挂称号 */
+export const HONOR_TITLES = Object.freeze({
+  'honor_nightrider': '夜行客',
+  'honor_bookworm': '书虫',
+  'honor_fishfriend': '海友',
+  'all_stamps': ALL_STAMP_TITLE,
+});
+
+/** 成就：全部基于已有行为自动判定，不新增玩法 */
+export const ACHIEVEMENTS = Object.freeze({
+  'first_step': Object.freeze({ icon: '👣', title: '初来乍到', sub: '走进雨夜镇' }),
+  'stamp5': Object.freeze({ icon: '📍', title: '盖章学徒', sub: '集齐 5 枚章' }),
+  'all_stamps': Object.freeze({ icon: '🏅', title: '雨夜常客', sub: '集齐全部章' }),
+  'games_all': Object.freeze({ icon: '🎮', title: '游乐达人', sub: '玩遍所有小游戏' }),
+  'zones_all': Object.freeze({ icon: '🗺️', title: '走遍小镇', sub: '踏遍所有区域' }),
+  'friend': Object.freeze({ icon: '💬', title: '知己', sub: '和镇民成为知心好友' }),
+  'rich': Object.freeze({ icon: '🪙', title: '小富一方', sub: '累计持有 100 小镇币' }),
+  'collector': Object.freeze({ icon: '🎒', title: '收藏家', sub: '口袋集齐 10 种物品' }),
+});
+
+/** 每日签到奖励：按连续天数递增（最后一项封顶） */
+export const DAILY_REWARDS = Object.freeze([6, 8, 10, 12, 15, 18, 20]);
+
+/** 拍照可登记的明信片场景 */
+export const PHOTO_SPOTS = Object.freeze(['street', 'store', 'diner', 'karaoke', 'rooftop', 'bathhouse', 'tower', 'aquarium']);
+
 export const MINIGAMES = Object.freeze({
   'mg-scan': Object.freeze({ id: 'mg-scan', icon: '🛒', title: '闪电扫码', sub: '光标扫到绿色区域时停下，连扫 3 件商品', rounds: 3, span: 1500, speed: 1.0, zoneW: 0.2, action: '扫码' }),
   'mg-diner': Object.freeze({ id: 'mg-diner', icon: '🍜', title: '深夜出餐', sub: '火候正好时捞面，连出 3 碗', rounds: 3, span: 1450, speed: 1.1, zoneW: 0.17, action: '捞面' }),
   'mg-bakery': Object.freeze({ id: 'mg-bakery', icon: '🥐', title: '黄油拉花', sub: '奶泡落到金圈里时拉花，连做 3 杯', rounds: 3, span: 1400, speed: 1.16, zoneW: 0.15, action: '拉花' }),
   'mg-karaoke': Object.freeze({ id: 'mg-karaoke', icon: '🎤', title: '雨夜点唱', sub: '光标扫到高音区时按下，连唱 3 句', rounds: 3, span: 1400, speed: 1.18, zoneW: 0.17, action: '开唱' }),
   'mg-bath': Object.freeze({ id: 'mg-bath', icon: '♨️', title: '汤屋舀水', sub: '光标扫到刚好温热时舀水，连舀 3 瓢', rounds: 3, span: 1500, speed: 0.94, zoneW: 0.19, action: '舀水' }),
+  'mg-bell': Object.freeze({ id: 'mg-bell', icon: '🕰️', title: '钟楼报时', sub: '钟摆扫到正中央时敲钟，连敲 3 下', rounds: 3, span: 1350, speed: 1.22, zoneW: 0.16, action: '敲钟' }),
+  'mg-fish': Object.freeze({ id: 'mg-fish', icon: '🐠', title: '水族馆喂鱼', sub: '鱼群游到光圈里时撒食，连喂 3 次', rounds: 3, span: 1420, speed: 1.05, zoneW: 0.18, action: '撒食' }),
+  'mg-angle': Object.freeze({ id: 'mg-angle', icon: '🎣', title: '雨夜垂钓', sub: '浮标沉下去的瞬间提竿，连钓 3 条', rounds: 3, span: 1380, speed: 0.98, zoneW: 0.17, action: '提竿' }),
 });
 
 // 店员闲聊台词
@@ -2006,6 +2225,27 @@ export const FLAVOR_LINES = Object.freeze({
     '♨️ 门牌上写着：雨夜汤屋 · 泡走一身雨，进来先领条毛巾。',
     '♨️ 檐下红灯笼在雨里轻轻晃，柜台后的老伯朝你抬了抬下巴。',
   ],
+  // ---------------- 扩建五景门牌 ----------------
+  librarySign: [
+    '📚 玻璃门上贴着：通宵阅览，安静，借书免费。',
+    '📚 图书馆的灯亮到天明，像雨夜里一座不灭的灯塔。',
+  ],
+  flowerSign: [
+    '🌷 门口的招牌被雨水洗得发亮：雨夜花房 · 带一束花回家。',
+    '🌷 玻璃房里暖黄的光透过雨幕，各色的花挤在一起。',
+  ],
+  warehouseSign: [
+    '🔎 生锈的铁门半掩着，里面传来旧木头和灰尘的味道。',
+    '🔎 门上钉着一块牌子：南站旧仓 · 闲人免进——但门没锁。',
+  ],
+  towerSign: [
+    '🕰️ 钟楼的旋转楼梯通向夜空，钟摆声在雨里沉稳地响着。',
+    '🕰️ 入口立牌写着：登顶俯瞰，全镇灯火尽收眼底。',
+  ],
+  aquaSign: [
+    '🐠 门牌是一只会发光的小丑鱼：南岸水族馆 · 雨夜也能看海。',
+    '🐠 玻璃门后是幽蓝的深海光影，水母在墙上游来游去。',
+  ],
 });
 
 /** 无名氏生成：雨夜路人_xxx */
@@ -2062,6 +2302,66 @@ export function npcPose(npc, nowMs) {
   if (Math.abs(dx) > Math.abs(dy)) dir = dx > 0 ? 1 : 3;
   else dir = dy > 0 ? 2 : 0;
   return { x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, dir, moving: true };
+}
+
+/** 玩家互动动作：击掌 / 共舞 / 跟随（靠近目标才能触发） */
+export const PLAYER_ACTS = Object.freeze({
+  highfive: Object.freeze({ id: 'highfive', icon: '🙌', name: '击掌', sub: '和身边的人击个掌', fx: 'highfive' }),
+  dance: Object.freeze({ id: 'dance', icon: '💃', name: '共舞', sub: '邀请附近的人跳支舞', fx: 'dance' }),
+  follow: Object.freeze({ id: 'follow', icon: '👥', name: '跟随', sub: '跟着身边的人走', fx: 'follow' }),
+});
+export const ACT_IDS = Object.freeze(Object.keys(PLAYER_ACTS));
+export const ACT_RANGE = 4;
+
+/** NPC 对话与好感度：走近按 F 深聊，送礼提升好感，分阶段解锁专属台词 */
+export const NPC_GIFT_RANGE = 4.5;
+export const NPC_AFF_STAGES = Object.freeze([
+  Object.freeze({ min: 0, name: '点头之交' }),
+  Object.freeze({ min: 5, name: '面熟' }),
+  Object.freeze({ min: 12, name: '老朋友' }),
+  Object.freeze({ min: 22, name: '知心好友' }),
+]);
+export function npcStage(aff) {
+  let s = NPC_AFF_STAGES[0];
+  for (const stage of NPC_AFF_STAGES) if (aff >= stage.min) s = stage;
+  return s;
+}
+export const NPC_CHAT = Object.freeze({
+  'npc-commuter': Object.freeze({
+    likes: ['buspass', 'cocoa', 'can_coffee'],
+    lines: ['末班车？你也在赶夜路啊。', '我每天这个点下班，雨夜反而清醒。', 'N24 那趟车我坐了三年，从没误过。'],
+    close: ['你来了，今天累不累？', '认识你之后，这段夜路好像没那么长了。'],
+  }),
+  'npc-student': Object.freeze({
+    likes: ['book', 'lib_book', 'lib_poem', 'cocoa'],
+    lines: ['我在背单词，声音太大了吗？', '图书馆 tonight 也开到天亮，真好。', '你说雨声算不算白噪音？我觉得挺催眠的。'],
+    close: ['我考完试就请你喝热可可！', '你上次推荐那本诗集，我读完了，喜欢。'],
+  }),
+  'npc-jogger': Object.freeze({
+    likes: ['mineral', 'energy', 'cola'],
+    lines: ['呼——你也来锻炼？', '下雨也挡不住我，跑起来就热了。', '这条沿河路我跑了半年，今晚最舒服。'],
+    close: ['认识你之后我有了跑步搭子！', '下次一起跑啊，我带你看个好地方。'],
+  }),
+  'npc-couple': Object.freeze({
+    likes: ['flower_bouquet', 'flower_carnation', 'lantern'],
+    lines: ['你看河对岸那排灯，像不像星星掉下来。', '这种雨夜，最适合和喜欢的人散步。', '我在等一个人，他总说下雨天来接我。'],
+    close: ['他今天终于来了，谢谢你陪我等。', '这朵花送你，如雨夜一样温柔。'],
+  }),
+  'npc-foodie': Object.freeze({
+    likes: ['takoyaki', 'sausage', 'corn', 'bento'],
+    lines: ['你也闻到烤肠香了吧？', '夜市这排摊子，我一家家吃过来。', '老板跟我熟了，每次都多给一串。'],
+    close: ['这家我请客，算是谢你陪我吃。', '找到新摊子一定第一个叫你！'],
+  }),
+  'npc-bather': Object.freeze({
+    likes: ['bath_egg', 'bath_sake', 'bath_towel'],
+    lines: ['泡汤吧，泡完一身都轻松。', '这家的温泉蛋，我一次能吃俩。', '雨夜配热汤，人生足矣。'],
+    close: ['我帮你占好位置了，快来！', '下次泡完一起喝米酒呀。'],
+  }),
+});
+export function npcChatLines(npcId, aff) {
+  const c = NPC_CHAT[npcId];
+  if (!c) return [];
+  return aff >= 12 ? [...c.lines, ...c.close] : c.lines.slice();
 }
 
 /** 生成某一时刻全部 NPC 的伪玩家对象（客户端直接并入渲染 state.players） */
