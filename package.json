@@ -1,0 +1,19 @@
+{
+  "name": "rainy-night-mart",
+  "version": "1.0.0",
+  "private": true,
+  "description": "雨夜便利店 — 一个轻量级多人在线 3D 三渲二雨夜街区（卡通描边 / 泛光 / 环绕视角 / 进出便利店 / 互动取物 / 实时聊天）",
+  "type": "module",
+  "main": "server/index.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

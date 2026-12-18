@@ -1,0 +1,11 @@
+node_modules
+npm-debug.log*
+.tmp
+.workbuddy
+screenshots
+.git
+.gitignore
+*.md
+.server.log
+*.log
+deploy/docker-compose.yml

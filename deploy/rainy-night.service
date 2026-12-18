@@ -1,0 +1,59 @@
+# 雨夜便利店 · systemd 服务单元
+# 安装步骤：
+#   sudo useradd --system --no-create-home --shell /usr/sbin/nologin rainy
+#   sudo mkdir -p /opt/rainy-night && sudo cp -r server shared public scripts package*.json /opt/rainy-night/
+#   cd /opt/rainy-night && sudo -u rainy npm ci --omit=dev
+#   sudo cp deploy/rainy-night.env.example /etc/rainy-night.env
+#   sudo cp deploy/rainy-night.service /etc/systemd/system/rainy-night.service
+#   sudo systemctl daemon-reload && sudo systemctl enable --now rainy-night
+#   systemctl status rainy-night && journalctl -u rainy-night -f
+
+[Unit]
+Description=Rainy Night Mart (multiplayer rainy-night web game)
+Documentation=https://github.com/your-name/rainy-night-mart
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=rainy
+Group=rainy
+WorkingDirectory=/opt/rainy-night
+Environment=NODE_ENV=production
+EnvironmentFile=/etc/rainy-night.env
+# 轻量持久化目录（profiles.json 玩家档案 / chat.json 最近聊天）：
+# StateDirectory 自动创建 /var/lib/rainy-night 并授权给运行用户，在 ProtectSystem=strict 下唯一可写
+Environment=DATA_DIR=/var/lib/rainy-night
+StateDirectory=rainy-night
+StateDirectoryMode=0750
+ExecStart=/usr/bin/node --max-old-space-size=384 server/index.js
+Restart=always
+RestartSec=2
+TimeoutStopSec=10
+KillSignal=SIGTERM
+
+# ---- 2C2G 小机器资源保护 ----
+MemoryAccounting=true
+MemoryMax=384M
+MemoryHigh=300M
+CPUQuota=150%
+LimitNOFILE=20000
+TasksMax=128
+
+# ---- 安全加固（只读文件系统；仅 StateDirectory 的 /var/lib/rainy-night 可写）----
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+LockPersonality=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+
+[Install]
+WantedBy=multi-user.target

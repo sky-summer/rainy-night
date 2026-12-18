@@ -1,0 +1,16 @@
+.workbuddy/
+node_modules/
+npm-debug.log*
+*.log
+.DS_Store
+screenshots/
+.tmp/
+
+logs/
+
+# 本地 IDE / 临时房间配置
+.idea/
+.tmp-*.json
+
+# 线上服务器实配（含 IP，仅本地保留，不入库）
+deploy/server-live-*/

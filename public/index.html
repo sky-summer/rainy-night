@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#070c1e" />
+  <meta name="description" content="雨夜便利店：一个可以和朋友一起散步、聊天、拾光的线上雨夜街区。" />
+  <title>雨夜便利店 · Rainy Night 24H</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="app" class="app is-lobby">
+    <canvas id="scene" aria-label="雨夜便利店街景"></canvas>
+    <canvas id="overlay" aria-hidden="true"></canvas>
+    <div class="vignette" aria-hidden="true"></div>
+
+    <!-- 游戏内 HUD -->
+    <header id="hud" class="hud" aria-hidden="true">
+      <div class="brand glass">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="34" height="34">
+            <defs>
+              <linearGradient id="lg-logo" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#ffe189" />
+                <stop offset="1" stop-color="#ffb53d" />
+              </linearGradient>
+            </defs>
+            <rect x="2" y="2" width="36" height="36" rx="11" fill="rgba(10,18,40,.65)" stroke="rgba(160,200,255,.25)" />
+            <path d="M20 7c5.2 6.4 9 11 9 15.6A9 9 0 0 1 11 22.6C11 18 14.8 13.4 20 7Z" fill="url(#lg-logo)" />
+            <path d="M20 11v18" stroke="#8a5b12" stroke-width="1.7" stroke-linecap="round" opacity=".65" />
+            <path d="M20 28c0 2.4-1.5 4-3.4 4" stroke="#8a5b12" stroke-width="1.7" stroke-linecap="round" fill="none" opacity=".65" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-name">雨夜便利店</div>
+          <div class="brand-sub">RAINY NIGHT · 24H</div>
+        </div>
+      </div>
+
+      <div class="hud-right" id="hudRight">
+        <div class="mini-row" role="group" aria-label="雨夜工具">
+          <button id="btnWeather" class="pill btn-pill mini-pill weather-pill" type="button" title="今晚雨势">
+            <span id="weatherIcon" aria-hidden="true">🌧</span><span id="weatherLabel">大雨</span>
+          </button>
+          <button id="btnPhoto" class="pill btn-pill mini-pill" type="button" title="拍照模式（V）" aria-label="拍照模式">📷</button>
+          <button id="btnQuality" class="pill btn-pill mini-pill" type="button" title="画质档位">✨ 高</button>
+          <button id="btnPassport" class="pill btn-pill mini-pill passport-pill" type="button" aria-pressed="false" title="雨夜集章册（J）" aria-label="打开雨夜集章册"><span aria-hidden="true">📔</span><span class="pp-label">集章</span><b id="coinCount">0</b><span class="coin-unit">币</span></button>
+        </div>
+        <div class="pill online" title="当前在线人数">
+          <span class="online-dot"></span>
+          <span><b id="onlineCount">1</b> 人在线</span>
+        </div>
+        <button id="btnUmbrella" class="pill btn-pill umbrella-pill" type="button" aria-pressed="true" title="开伞 / 收伞（空格）">
+          <span class="pill-ico" id="umbrellaIcon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 2.6c5.6 0 9.6 4.2 9.6 9.4H2.4c0-5.2 4-9.4 9.6-9.4Zm0 9.4v6.3a2.4 2.4 0 0 0 4.8 0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <span id="umbrellaLabel">撑伞中 · 收起</span>
+        </button>
+        <div class="radio-row">
+          <button id="btnMusic" class="pill btn-pill radio" type="button" aria-pressed="true" title="开关雨夜电台（M）· 按 N 换台">
+            <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <span class="radio-text">
+              <span class="radio-title" id="musicLabel">雨夜电台 · 慢慢听</span>
+              <span class="radio-sub" id="musicSub">FM 98.7 · LO-FI RAIN</span>
+            </span>
+          </button>
+          <button id="btnStation" class="pill btn-pill station-btn" type="button" title="切换电台频道（N 下一台 / P 上一台）" aria-label="切换电台频道">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6l5 6-5 6M13 6l5 6-5 6"/></svg>
+            <span class="station-txt">换台</span>
+          </button>
+        </div>
+
+        <aside class="scoreboard glass" aria-label="拾光榜">
+          <div class="sb-head">
+            <span class="sb-title"><span class="sb-spark" aria-hidden="true">✦</span> 今夜拾光榜</span>
+            <span class="sb-mine">我的拾光 <b id="myScore">0</b></span>
+          </div>
+          <ol id="topList" class="sb-list">
+            <li class="sb-empty">还没有人拾到暖光，去街上走走吧</li>
+          </ol>
+        </aside>
+      </div>
+    </header>
+
+    <!-- 表情动作栏 -->
+    <div id="emoteDock" class="emote-dock glass" role="group" aria-label="动作"></div>
+
+    <!-- 聊天按钮 -->
+    <button id="btnChat" class="chat-fab" type="button" aria-expanded="false" aria-controls="chatPanel">
+      <span class="chat-fab-ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 5.8C4 4.3 5.2 3 6.8 3h10.4C18.8 3 20 4.3 20 5.8v7.9c0 1.5-1.2 2.8-2.8 2.8H11l-4.2 3.5c-.6.5-1.5.1-1.5-.7v-2.8C4.6 16.2 4 15 4 13.7V5.8Z" fill="currentColor" opacity=".9"/><circle cx="8.6" cy="9.7" r="1.1" fill="#3a2a05"/><circle cx="12" cy="9.7" r="1.1" fill="#3a2a05"/><circle cx="15.4" cy="9.7" r="1.1" fill="#3a2a05"/></svg>
+      </span>
+      <span id="chatFabLabel">打开聊天室</span>
+      <span id="chatBadge" class="chat-badge" hidden>0</span>
+    </button>
+
+    <!-- 聊天面板 -->
+    <section id="chatPanel" class="chat-panel glass-strong" aria-label="雨夜聊天室" aria-hidden="true">
+      <header class="chat-head">
+        <div>
+          <h2>雨夜聊天室 <span id="adminBadge" class="admin-badge" hidden>🛡 管理员</span><span id="guestBadge" class="guest-badge" hidden>👤 游客</span></h2>
+          <p><span class="online-dot small"></span><span id="chatOnline">1</span> 人在线 · 温柔发言，别淋湿别人</p>
+        </div>
+        <button id="btnCloseChat" class="icon-btn" type="button" aria-label="收起聊天室">✕</button>
+      </header>
+      <div id="chatList" class="chat-list" role="log" aria-live="polite" aria-relevant="additions" tabindex="0"></div>
+      <div id="guestHint" class="guest-hint" hidden>👤 你正在以游客身份逛街：可以散步、互动、发表情，但不能发言。想聊天的话，退出后填个昵称重新进门就好。</div>
+      <!-- 管理员登录设置（仅管理员可见） -->
+      <div id="adminPanel" class="admin-panel" hidden>
+        <div class="admin-panel-head">
+          <span class="admin-panel-title">🛡 登录设置</span>
+          <span id="adminRoomStatus" class="admin-room-status">正在读取…</span>
+        </div>
+        <div class="admin-panel-row">
+          <button type="button" class="adm-chip" data-admin-cmd="/access open">开放进门</button>
+          <button type="button" class="adm-chip" data-admin-cmd="/access closed">暂停营业</button>
+          <button type="button" class="adm-chip" id="btnAdminGuest">游客：开</button>
+        </div>
+        <form id="adminPassForm" class="admin-pass-form" autocomplete="off">
+          <input id="adminPassInput" type="text" maxlength="24" placeholder="设置房间口令（1~24 字）" aria-label="房间口令" />
+          <button type="submit" class="adm-chip">口令进门</button>
+        </form>
+      </div>
+      <form id="chatForm" class="chat-form" autocomplete="off">
+        <div class="chat-input-wrap">
+          <input id="chatInput" name="text" type="text" maxlength="120" placeholder="说点什么…（Enter 发送）" enterkeyhint="send" aria-label="聊天内容" />
+          <span id="chatCount" class="chat-count">0/120</span>
+        </div>
+        <button id="btnSend" class="send-btn" type="submit">发送</button>
+      </form>
+    </section>
+
+    <!-- 互动提示条（靠近可互动对象 / 便利店门口时出现） -->
+    <button id="interactBar" class="interact-bar" type="button" aria-hidden="true" title="按 E 互动">
+      <span class="interact-ico" id="interactIcon" aria-hidden="true">🏪</span>
+      <span class="interact-text"><b id="interactText">推门走进便利店</b><i id="interactSub">雨夜便利店 · 24H 营业</i></span>
+      <kbd class="interact-key">E</kbd>
+    </button>
+
+    <!-- 口袋（互动收集的小东西） -->
+    <button id="btnBag" class="bag-fab" type="button" aria-expanded="false" aria-controls="bagPanel" title="打开口袋（B）">
+      <span aria-hidden="true">🎒</span>
+      <span class="bag-fab-label">口袋</span>
+      <span id="bagCount" class="bag-count">0</span>
+    </button>
+    <section id="bagPanel" class="bag-panel glass-strong" aria-label="口袋" aria-hidden="true">
+      <header class="bag-head">
+        <h2>口袋里的小东西</h2>
+        <button id="btnCloseBag" class="icon-btn" type="button" aria-label="收起口袋">✕</button>
+      </header>
+      <div id="bagGrid" class="bag-grid"></div>
+      <p class="bag-foot">在便利店和街区里互动，就能收集到这些小东西（最多 16 件）。</p>
+    </section>
+
+    <!-- 雨夜集章册 -->
+    <section id="passportPanel" class="bag-panel passport-panel glass-strong" aria-label="雨夜集章册" aria-hidden="true">
+      <header class="bag-head">
+        <h2>雨夜集章册 <span id="passportTitle" class="passport-title" hidden></span></h2>
+        <button id="btnClosePassport" class="icon-btn" type="button" aria-label="收起集章册">✕</button>
+      </header>
+      <div id="stampGrid" class="stamp-grid"></div>
+      <p class="bag-foot" id="passportFoot">在任意小屋里互动一次就能盖章 · 集齐 6 枚成为「雨夜常客」</p>
+    </section>
+
+    <!-- 拍照模式工具条 -->
+    <div id="photoBar" class="photo-bar glass" hidden>
+      <span class="photo-tip">📷 拍照模式 · 拖动转视角</span>
+      <button id="btnShot" class="pill btn-pill mini-pill" type="button">保存照片</button>
+      <button id="btnPhotoExit" class="pill btn-pill mini-pill" type="button">退出</button>
+    </div>
+
+    <!-- 雨夜小游戏 -->
+    <div id="minigame" class="mg-mask" aria-hidden="true" hidden>
+      <div class="mg-card glass-strong" role="dialog" aria-modal="true" aria-labelledby="mgTitle">
+        <div class="mg-head">
+          <span id="mgIcon" class="mg-ico" aria-hidden="true">🛒</span>
+          <div class="mg-head-txt">
+            <h3 id="mgTitle">闪电扫码</h3>
+            <p id="mgSub">光标扫到绿色区域时停下，连扫 3 件商品</p>
+          </div>
+          <button id="mgClose" class="icon-btn" type="button" aria-label="退出小游戏">✕</button>
+        </div>
+        <div class="mg-bar"><div id="mgZone" class="mg-zone"></div><div id="mgCursor" class="mg-cursor"></div></div>
+        <div class="mg-meta"><span id="mgRound">第 1 / 3 次</span><span id="mgHits">命中 0</span></div>
+        <button id="mgStop" class="enter-btn small mg-btn" type="button"><span class="enter-text">扫码</span></button>
+        <p id="mgResult" class="mg-result" hidden></p>
+      </div>
+    </div>
+
+    <!-- 提示与按键说明 -->
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <div id="keyhints" class="keyhints glass" aria-hidden="true">
+      <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 走动</span>
+      <i></i>
+      <span><kbd>拖动</kbd> 旋转视角</span>
+      <i></i>
+      <span><kbd>滚轮</kbd> 缩放</span>
+      <i></i>
+      <span><kbd>E</kbd> 互动 / 进店</span>
+      <i></i>
+      <span><kbd>空格</kbd> 开伞</span>
+      <i></i>
+      <span><kbd>Enter</kbd> 聊天</span>
+      <i></i>
+      <span><kbd>1</kbd>–<kbd>6</kbd> 动作</span>
+      <i></i>
+      <span><kbd>M</kbd>/<kbd>N</kbd> 电台/换台</span>
+    </div>
+
+    <!-- 进入卡片 -->
+    <div id="lobby" class="lobby">
+      <div class="lobby-card glass-strong">
+        <div class="lobby-kicker"><span class="pulse-dot"></span>今晚有雨 · 24H 营业中</div>
+        <h1 class="lobby-title">雨夜便利店</h1>
+        <div class="lobby-en">RAINY NIGHT · 24H MART</div>
+        <p class="lobby-desc">雨下得刚刚好。撑一把伞，在便利店的灯下走走，拖动画面 360° 环顾街区，推门进店逛逛，和路过的陌生人聊两句，顺手拾起散落街角的暖光。</p>
+
+        <div class="field">
+          <label for="nameInput">怎么称呼你</label>
+          <div class="name-row">
+            <input id="nameInput" type="text" maxlength="12" placeholder="撑伞的路人" autocomplete="off" spellcheck="false" />
+            <button type="button" id="btnDice" class="dice-btn" title="随机名字" aria-label="随机名字">🎲</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label id="swatchLabel">挑一把伞</label>
+          <div id="colorSwatches" class="swatches" role="radiogroup" aria-labelledby="swatchLabel"></div>
+        </div>
+
+        <div class="field field-roompass" id="roomPassField" hidden>
+          <label for="roomPass">房间口令 <span class="field-opt">店主开启了口令进门</span></label>
+          <input id="roomPass" type="password" maxlength="24" placeholder="输入房间口令" autocomplete="off" spellcheck="false" />
+        </div>
+
+        <div class="field field-admin">
+          <label for="adminKey">管理员口令 <span class="field-opt">可选 · 普通玩家留空</span></label>
+          <input id="adminKey" type="password" maxlength="32" placeholder="管理员口令（普通玩家留空）" autocomplete="off" spellcheck="false" />
+        </div>
+
+        <p class="lobby-room-state" id="roomState">
+          <span class="room-dot" aria-hidden="true"></span>
+          <span id="roomStateText">正在看看今晚的进门方式…</span>
+        </p>
+
+        <button id="btnEnter" class="enter-btn" type="button">
+          <span class="enter-ico" aria-hidden="true">☂</span>
+          <span class="enter-text">撑伞出门</span>
+          <span class="enter-arrow" aria-hidden="true">→</span>
+        </button>
+
+        <button id="btnGuest" class="guest-btn" type="button">
+          <span class="guest-ico" aria-hidden="true">👤</span>
+          <span class="guest-text">游客模式逛逛 <small>可以散步互动 · 不能发言</small></span>
+        </button>
+        <p class="lobby-error" id="lobbyError" role="alert" hidden></p>
+
+        <div class="lobby-foot">
+          <span><kbd>WASD</kbd> 移动</span>
+          <span><kbd>鼠标拖动</kbd> 旋转视角</span>
+          <span><kbd>E</kbd> 互动 / 进店</span>
+          <span><kbd>滚轮</kbd> 缩放</span>
+          <span><kbd>空格</kbd> 开伞</span>
+          <span><kbd>Enter</kbd> 聊天</span>
+        </div>
+      </div>
+      <div class="lobby-tip" id="lobbyTip">💡 建议戴上耳机，雨声和电台都是现场生成的 · 画面可 360° 旋转</div>
+    </div>
+
+    <!-- 断线重连 -->
+    <div id="reconnect" class="reconnect" hidden>
+      <div class="reconnect-card glass-strong" role="alertdialog" aria-modal="true" aria-labelledby="reconnectTitle">
+        <div class="reconnect-ico" aria-hidden="true">☔</div>
+        <h3 id="reconnectTitle">雨点打乱了信号</h3>
+        <p id="reconnectText">正在重新连接雨夜…</p>
+        <button id="btnReconnect" class="enter-btn small" type="button"><span class="enter-text">立即重连</span></button>
+      </div>
+    </div>
+  </div>
+
+  <noscript>
+    <div style="position:fixed;inset:0;display:grid;place-items:center;background:#070c1e;color:#eaf2ff;font-family:sans-serif;padding:24px;text-align:center;z-index:99">
+      雨夜便利店需要启用 JavaScript 才能营业。
+    </div>
+  </noscript>
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>
