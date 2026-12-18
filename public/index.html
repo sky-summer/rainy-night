@@ -46,6 +46,8 @@
           <button id="btnPhoto" class="pill btn-pill mini-pill" type="button" title="拍照模式（V）" aria-label="拍照模式">📷</button>
           <button id="btnQuality" class="pill btn-pill mini-pill" type="button" title="画质档位">✨ 高</button>
           <button id="btnPassport" class="pill btn-pill mini-pill passport-pill" type="button" aria-pressed="false" title="雨夜集章册（J）" aria-label="打开雨夜集章册"><span aria-hidden="true">📔</span><span class="pp-label">集章</span><b id="coinCount">0</b><span class="coin-unit">币</span></button>
+          <button id="btnBoard" class="pill btn-pill mini-pill" type="button" aria-pressed="false" title="小镇留言板（L）" aria-label="打开小镇留言板"><span aria-hidden="true">📋</span><span class="pp-label">留言</span></button>
+          <button id="btnQuest" class="pill btn-pill mini-pill quest-pill" type="button" aria-pressed="false" title="今夜委托（K）" aria-label="打开今夜委托"><span aria-hidden="true">📜</span><span class="pp-label">委托</span><b id="questCount">0/5</b></button>
         </div>
         <div class="pill online" title="当前在线人数">
           <span class="online-dot"></span>
@@ -150,7 +152,11 @@
         <button id="btnCloseBag" class="icon-btn" type="button" aria-label="收起口袋">✕</button>
       </header>
       <div id="bagGrid" class="bag-grid"></div>
-      <p class="bag-foot">在便利店和街区里互动，就能收集到这些小东西（最多 16 件）。</p>
+      <div id="giftBar" class="gift-bar" hidden>
+        <div class="gift-head"><span>🎁 把「<b id="giftItemName"></b>」送给身边的人</span><button id="btnCloseGift" class="icon-btn" type="button" aria-label="取消送礼">✕</button></div>
+        <div id="giftTargets" class="gift-targets"></div>
+      </div>
+      <p class="bag-foot">在便利店和街区里互动，就能收集到这些小东西（最多 16 件）；点物件上的 🎁 送给身边的人。</p>
     </section>
 
     <!-- 雨夜集章册 -->
@@ -161,6 +167,30 @@
       </header>
       <div id="stampGrid" class="stamp-grid"></div>
       <p class="bag-foot" id="passportFoot">在任意小屋里互动一次就能盖章 · 集齐 6 枚成为「雨夜常客」</p>
+    </section>
+
+    <!-- 今夜委托 -->
+    <section id="questPanel" class="bag-panel quest-panel glass-strong" aria-label="今夜委托" aria-hidden="true">
+      <header class="bag-head">
+        <h2>今夜委托 <span id="questDay" class="quest-day"></span></h2>
+        <button id="btnCloseQuest" class="icon-btn" type="button" aria-label="收起委托">✕</button>
+      </header>
+      <div id="questGrid" class="quest-grid"></div>
+      <p class="bag-foot" id="questFoot">每天 00:00 刷新 · 完成后自动发放小镇币，进度会随档案保存。</p>
+    </section>
+
+    <!-- 小镇留言板 -->
+    <section id="boardPanel" class="bag-panel board-panel glass-strong" aria-label="小镇留言板" aria-hidden="true">
+      <header class="bag-head">
+        <h2>📋 小镇留言板</h2>
+        <button id="btnCloseBoard" class="icon-btn" type="button" aria-label="收起留言板">✕</button>
+      </header>
+      <div id="boardList" class="board-list" role="log" aria-live="polite"></div>
+      <form id="boardForm" class="board-form" autocomplete="off">
+        <input id="boardInput" type="text" maxlength="40" placeholder="写一句给今晚路过的人（40 字内）" aria-label="便签内容" />
+        <button id="btnBoardPost" class="send-btn" type="submit">贴上去</button>
+      </form>
+      <p class="bag-foot">便签会留在公告栏上，所有路过的人都能看到（最多保留 24 张）。</p>
     </section>
 
     <!-- 拍照模式工具条 -->
@@ -202,6 +232,10 @@
       <span><kbd>空格</kbd> 开伞</span>
       <i></i>
       <span><kbd>Enter</kbd> 聊天</span>
+      <i></i>
+      <span><kbd>K</kbd> 委托</span>
+      <i></i>
+      <span><kbd>L</kbd> 留言板</span>
       <i></i>
       <span><kbd>1</kbd>–<kbd>6</kbd> 动作</span>
       <i></i>

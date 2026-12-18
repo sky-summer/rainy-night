@@ -300,6 +300,32 @@ if (DATA_DIR) {
     } catch { /* 首次运行没有聊天记录 */ }
   }
 }
+// 小镇公告栏便签：所有玩家共享，落盘 data/board.json（测试模式下只留内存）
+const BOARD_FILE = DATA_DIR ? path.join(DATA_DIR, 'board.json') : '';
+function cleanBoardEntry(e) {
+  if (!e || typeof e !== 'object') return null;
+  const text = String(e.text || '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, Game.BOARD_TEXT_MAX);
+  if (!text) return null;
+  return {
+    id: Number(e.id) || 0,
+    name: String(e.name || '路人').slice(0, 12),
+    text,
+    ts: Number(e.ts) || Date.now(),
+  };
+}
+let boardNotes = [];
+if (BOARD_FILE) {
+  try {
+    const arr = JSON.parse(fs.readFileSync(BOARD_FILE, 'utf8'));
+    if (Array.isArray(arr)) boardNotes = arr.map(cleanBoardEntry).filter(Boolean).slice(-Game.BOARD_MAX_ENTRIES);
+  } catch { /* 首次运行没有便签 */ }
+}
+function persistBoard() {
+  if (!BOARD_FILE) return;
+  try { fs.writeFileSync(BOARD_FILE, JSON.stringify(boardNotes)); } catch (err) { console.error('[board] 保存便签失败:', err.message); }
+}
+function boardPublic() { return boardNotes.map((e) => ({ ...e })); }
+
 let persistProfilesTimer = null;
 function persistProfiles() {
   if (!PROFILES_FILE) return;
@@ -408,6 +434,54 @@ function leaderboard() {
     .map((p) => [p.name, p.score, p.color]);
 }
 
+function freshQuests(saved, now = Date.now()) {
+  const day = Game.questDateKey(now);
+  const q = { day, done: {}, progress: {} };
+  if (saved && saved.day === day) {
+    if (Array.isArray(saved.done)) for (const id of saved.done) if (Game.QUEST_IDS.includes(id)) q.done[id] = true;
+    if (saved.progress && typeof saved.progress === 'object') {
+      for (const def of Game.QUESTS) {
+        const v = Number(saved.progress[def.id]);
+        if (Number.isFinite(v) && v > 0) q.progress[def.id] = Math.min(def.goal, Math.floor(v));
+      }
+    }
+  }
+  return q;
+}
+function questPublic(p) {
+  return Game.QUESTS.map((def) => ({
+    id: def.id, icon: def.icon, title: def.title, sub: def.sub,
+    goal: def.goal, reward: def.reward,
+    progress: Math.min(def.goal, (p.quests && p.quests.progress && p.quests.progress[def.id]) || 0),
+    done: Boolean(p.quests && p.quests.done && p.quests.done[def.id]),
+  }));
+}
+function sendQuest(p) {
+  if (!p || !p.ws) return;
+  send(p.ws, { t: 'quest', day: (p.quests && p.quests.day) || Game.questDateKey(), list: questPublic(p) });
+}
+/** 推进今夜委托；完成后自动发币并提示，跨天自动重置 */
+function advanceQuest(p, id, n = 1) {
+  if (!p || !p.quests) return;
+  const def = Game.QUESTS.find((q) => q.id === id);
+  if (!def) return;
+  const now = Date.now();
+  if (p.quests.day !== Game.questDateKey(now)) p.quests = freshQuests(null, now);
+  if (p.quests.done[id]) return;
+  const prev = Math.min(def.goal, p.quests.progress[id] || 0);
+  const next = Math.min(def.goal, prev + Math.max(1, Math.floor(n)));
+  if (next === prev) return;
+  p.quests.progress[id] = next;
+  if (next >= def.goal) {
+    p.quests.done[id] = true;
+    grantCoins(p, def.reward);
+    send(p.ws, { t: 'notice', text: `✅ 今夜委托「${def.title}」完成 · 小镇币 +${def.reward}` });
+    broadcast({ t: 'fx', n: now, o: id, k: 'quest', by: p.id, text: `完成委托：${def.title}` }, { essential: true });
+  }
+  saveProfileOf(p);
+  sendQuest(p);
+}
+
 function publicProfile(p) {
   return { coins: Math.max(0, Math.floor(p.coins || 0)), stamps: (p.stamps || []).slice(), title: p.title || '' };
 }
@@ -416,7 +490,10 @@ function sendProfile(p) {
 }
 function saveProfileOf(p) {
   if (!p || !p.profileKey) return;
-  profiles[p.profileKey] = { coins: Math.max(0, Math.floor(p.coins || 0)), stamps: (p.stamps || []).slice(), title: p.title || '' };
+  profiles[p.profileKey] = {
+    coins: Math.max(0, Math.floor(p.coins || 0)), stamps: (p.stamps || []).slice(), title: p.title || '',
+    quest: p.quests ? { day: p.quests.day, done: Object.keys(p.quests.done), progress: { ...p.quests.progress } } : undefined,
+  };
   persistProfiles();
 }
 function loadProfileOf(p) {
@@ -425,6 +502,7 @@ function loadProfileOf(p) {
   p.coins = Number.isFinite(saved.coins) ? Math.max(0, Math.floor(saved.coins)) : 0;
   p.stamps = Array.isArray(saved.stamps) ? saved.stamps.filter((z) => Game.STAMP_SPOTS.some((sp) => sp.id === z)) : [];
   p.title = typeof saved.title === 'string' ? saved.title.slice(0, 24) : '';
+  p.quests = freshQuests(saved.quest);
 }
 function grantCoins(p, n) {
   if (!p || !(n > 0)) return;
@@ -437,6 +515,7 @@ function maybeStamp(p, zone) {
   const spot = Game.STAMP_SPOTS.find((sp) => sp.id === zone);
   if (!spot || p.stamps.includes(zone)) return;
   p.stamps.push(zone);
+  advanceQuest(p, 'q-stamp');
   const all = p.stamps.length >= Game.STAMP_SPOTS.length;
   if (all) p.title = Game.ALL_STAMP_TITLE;
   p.coins = Math.max(0, Math.floor(p.coins || 0)) + Game.COIN_REWARDS.stamp + (all ? Game.COIN_REWARDS.allStamps : 0);
@@ -949,6 +1028,7 @@ function joinRoom(c, msg) {
     profileKey,
   };
   loadProfileOf(p);
+  if (!p.quests) p.quests = freshQuests(null, Date.now());
   players.set(p.id, p);
   c.joined = true;
   c.player = p;
@@ -975,6 +1055,8 @@ function joinRoom(c, msg) {
     room: roomPublic(),
     aoiCell: AOI_CELL,
     aoiRadius: AOI_RADIUS,
+    quest: { day: p.quests.day, list: questPublic(p) },
+    board: boardPublic(),
   });
   broadcast({ t: 'join', p: playerPublic(p), online: players.size, top: leaderboard() }, { exceptId: p.id, essential: true });
 }
@@ -1031,6 +1113,7 @@ function giveItem(p, it, pool, now) {
   const item = Game.ITEMS[itemId];
   if (!item) return;
   p.items.push(itemId);
+  advanceQuest(p, 'q-taste');
   send(p.ws, { t: 'inv', items: p.items });
   broadcast({ t: 'fx', n: now, o: it.id, k: 'item', by: p.id, item: itemId }, { essential: true });
   send(p.ws, { t: 'notice', text: `${item.icon} 拿到了「${item.name}」，已放进口袋。` });
@@ -1068,6 +1151,7 @@ function boardBus(p, it, now) {
     return;
   }
   p.ride = { kind: 'bus', bus: at.index, lastStop: it.id };
+  advanceQuest(p, 'q-ride');
   p.vx = 0; p.vy = 0; p.moving = false; p.sit = false; p.dir = 2;
   const pose = Game.ridePose(p.ride, now);
   if (pose) { p.x = pose.x; p.y = pose.z; }
@@ -1086,6 +1170,7 @@ function boardTrain(p, it, now) {
     return;
   }
   p.ride = { kind: 'train', lastStop: it.id };
+  advanceQuest(p, 'q-ride');
   p.vx = 0; p.vy = 0; p.moving = false; p.sit = false; p.dir = 2;
   const pose = Game.ridePose(p.ride, now);
   if (pose) { p.x = pose.x; p.y = pose.z; }
@@ -1136,6 +1221,11 @@ function handleUse(c, msg) {
   maybeStamp(p, it.zone);
 
   switch (it.kind) {
+    case 'notice': {
+      send(p.ws, { t: 'board', entries: boardPublic() });
+      send(p.ws, { t: 'notice', text: '📋 公告栏可以留下便签了：写一句给今晚路过的人。' });
+      break;
+    }
     case 'sit': {
       const B = Game.SIT_SPOTS[it.id] || Game.BENCH_SPOT;
       if (p.sit) {
@@ -1455,6 +1545,7 @@ wss.on('connection', (ws, req, ip) => {
         const mg = Game.MINIGAMES[it.id];
         const hits = Math.max(0, Math.min(mg.rounds, Math.round(Number(msg.hits) || 0)));
         p.mgCooldownUntil = now + 3500;
+        if (hits >= 2) advanceQuest(p, 'q-play');
         if (hits <= 0) {
           send(p.ws, { t: 'notice', text: '手滑了一下，再试一次吧～' });
           send(p.ws, { t: 'mgdone', id: it.id, hits: 0, coins: 0 });
@@ -1475,6 +1566,48 @@ wss.on('connection', (ws, req, ip) => {
         if (!Game.EMOTE_IDS.includes(msg.e) || now < p.actionCooldownUntil) return;
         p.actionCooldownUntil = now + 450;
         broadcast({ t: 'emote', n: now, id: p.id, e: msg.e }, { essential: true });
+        break;
+      }
+      case 'boardpost': {
+        if (!c.joined) return;
+        const p = c.player;
+        const now = Date.now();
+        if (p.guest) { send(p.ws, { t: 'notice', text: '👤 游客可以在公告栏看看，留言请先用昵称进门。' }); return; }
+        if (p.mutedUntil > now) { send(p.ws, { t: 'notice', text: '🔇 被禁言的时候先别留言啦。' }); return; }
+        if (now < (p.boardCooldownUntil || 0)) return;
+        p.boardCooldownUntil = now + 3000;
+        const clean = cleanBoardEntry({ id: p.id, name: p.name, text: msg.text, ts: now });
+        if (!clean) return;
+        boardNotes.push(clean);
+        if (boardNotes.length > Game.BOARD_MAX_ENTRIES) boardNotes.splice(0, boardNotes.length - Game.BOARD_MAX_ENTRIES);
+        persistBoard();
+        broadcast({ t: 'boardnew', entry: clean }, { essential: true });
+        advanceQuest(p, 'q-note');
+        send(p.ws, { t: 'notice', text: '📋 便签贴好了，路过的人都能看到。' });
+        break;
+      }
+      case 'gift': {
+        if (!c.joined) return;
+        const p = c.player;
+        const to = players.get(Number(msg.to));
+        const itemId = String(msg.item || '');
+        if (!to || to.id === p.id || !Game.ITEMS[itemId]) return;
+        if (p.zone !== to.zone || Math.hypot(p.x - to.x, p.y - to.y) > Game.GIFT_RANGE) {
+          send(p.ws, { t: 'notice', text: '🎁 对方走远啦，走近一点（7 步内）再送吧。' });
+          return;
+        }
+        if (p.giftCooldownUntil && Date.now() < p.giftCooldownUntil) return;
+        const idx = p.items.indexOf(itemId);
+        if (idx < 0) { send(p.ws, { t: 'notice', text: '口袋里已经没有这件东西了。' }); return; }
+        if (to.items.length >= Game.MAX_ITEMS) { send(p.ws, { t: 'notice', text: '对方的口袋装满啦。' }); return; }
+        p.giftCooldownUntil = Date.now() + 800;
+        p.items.splice(idx, 1);
+        to.items.push(itemId);
+        send(p.ws, { t: 'inv', items: p.items });
+        send(to.ws, { t: 'inv', items: to.items });
+        send(p.ws, { t: 'notice', text: `🎁 你把「${Game.ITEMS[itemId].name}」送给了 ${to.name}。` });
+        send(to.ws, { t: 'notice', text: `🎁 ${p.name} 送你一件「${Game.ITEMS[itemId].name}」，已放进口袋。` });
+        broadcast({ t: 'fx', n: Date.now(), o: to.id, k: 'gift', by: p.id, item: itemId }, { essential: true });
         break;
       }
       case 'chat': {

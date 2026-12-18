@@ -8,6 +8,7 @@ import {
   normalizeInput, resolveMoveIn, speedFor, dirIndexFromVec,
   collidesIn, ZONES, BUS_ROUTE, busEta, trainEta, ridePose,
   weatherAt, townEventAt, STAMP_SPOTS, COIN_REWARDS, MINIGAMES, ALL_STAMP_TITLE,
+  QUESTS, GIFT_RANGE, BOARD_TEXT_MAX,
 } from '/shared/world.js';
 import { Renderer } from './render-toon.js';
 import { RainRadio, STATIONS } from './audio.js';
@@ -60,6 +61,23 @@ const els = {
   bagPanel: $('#bagPanel'),
   bagGrid: $('#bagGrid'),
   btnCloseBag: $('#btnCloseBag'),
+  btnQuest: $('#btnQuest'),
+  questCount: $('#questCount'),
+  questPanel: $('#questPanel'),
+  questGrid: $('#questGrid'),
+  questDay: $('#questDay'),
+  btnCloseQuest: $('#btnCloseQuest'),
+  btnBoard: $('#btnBoard'),
+  boardPanel: $('#boardPanel'),
+  boardList: $('#boardList'),
+  boardForm: $('#boardForm'),
+  boardInput: $('#boardInput'),
+  btnBoardPost: $('#btnBoardPost'),
+  btnCloseBoard: $('#btnCloseBoard'),
+  giftBar: $('#giftBar'),
+  giftItemName: $('#giftItemName'),
+  giftTargets: $('#giftTargets'),
+  btnCloseGift: $('#btnCloseGift'),
   toast: $('#toast'),
   keyhints: $('#keyhints'),
   lobby: $('#lobby'),
@@ -172,6 +190,13 @@ const state = {
   stamps: [],
   title: '',
   passportOpen: false,
+  // 今夜委托 / 公告栏 / 送礼
+  quests: [],
+  questDay: '',
+  questOpen: false,
+  board: [],
+  boardOpen: false,
+  giftItem: null,
   // 画质档位：auto（自动）/ high / mid / low
   quality: ['high', 'mid', 'low'].includes(profile.quality) ? profile.quality : 'auto',
   // 拍照模式 / 小游戏 / 自动互动 / 共伞
@@ -642,6 +667,9 @@ function handleMessage(msg) {
     case 'ride': return onRide(msg);
     case 'fx': return onFx(msg);
     case 'inv': return onInv(msg);
+    case 'quest': return onQuest(msg);
+    case 'board': return onBoard(msg);
+    case 'boardnew': return onBoardNew(msg);
     case 'me': return onProfile(msg);
     case 'mg': return openMinigame(msg.id);
     case 'mgdone': return onMgDone(msg);
@@ -746,6 +774,11 @@ function onWelcome(msg) {
   cancelAutoMove(true);
   for (const l of msg.lights || []) state.lights.set(l[0], { id: l[0], x: l[1], y: l[2] });
   state.items = Array.isArray(msg.items) ? msg.items.slice() : [];
+  state.quests = msg.quest && Array.isArray(msg.quest.list) ? msg.quest.list : [];
+  state.questDay = (msg.quest && msg.quest.day) || '';
+  state.board = Array.isArray(msg.board) ? msg.board.slice() : [];
+  renderQuest();
+  renderBoard();
   state.coins = msg.profile && Number.isFinite(msg.profile.coins) ? Math.max(0, Math.floor(msg.profile.coins)) : 0;
   state.stamps = msg.profile && Array.isArray(msg.profile.stamps) ? msg.profile.stamps.filter((z) => STAMP_SPOTS.some((sp) => sp.id === z)) : [];
   state.title = msg.profile && typeof msg.profile.title === 'string' ? msg.profile.title : '';
@@ -1268,9 +1301,21 @@ function renderBag() {
     ic.className = 'bag-ic'; ic.textContent = item.icon; ic.setAttribute('aria-hidden', 'true');
     const nm = document.createElement('span');
     nm.className = 'bag-nm'; nm.textContent = item.name;
-    d.append(ic, nm);
+    const g = document.createElement('button');
+    g.type = 'button';
+    g.className = 'bag-gift-btn';
+    g.textContent = '🎁';
+    g.title = `把「${item.name}」送给身边的人`;
+    g.setAttribute('aria-label', g.title);
+    g.addEventListener('click', (e) => {
+      e.stopPropagation();
+      state.giftItem = state.giftItem === id ? null : id;
+      renderBag();
+    });
+    d.append(ic, nm, g);
     els.bagGrid.appendChild(d);
   }
+  renderGiftTargets();
 }
 
 function setBagOpen(open) {
@@ -1279,6 +1324,9 @@ function setBagOpen(open) {
   state.bagOpen = next;
   if (next && state.chatOpen) setChatOpen(false);
   if (next && state.passportOpen) setPassportOpen(false);
+  if (next && state.questOpen) setQuestOpen(false);
+  if (next && state.boardOpen) setBoardOpen(false);
+  if (!next) state.giftItem = null;
   renderBag();
 }
 
@@ -1442,6 +1490,8 @@ function setChatOpen(open) {
   if (open) {
     if (state.bagOpen) setBagOpen(false);
     if (state.passportOpen) setPassportOpen(false);
+    if (state.questOpen) setQuestOpen(false);
+    if (state.boardOpen) setBoardOpen(false);
     state.unread = 0;
     updateBadge();
     scrollChatToBottom();
@@ -1939,7 +1989,18 @@ window.addEventListener('keydown', (e) => {
       return;
     }
     if (state.bagOpen) {
-      setBagOpen(false);
+      if (state.giftItem) { state.giftItem = null; renderBag(); }
+      else setBagOpen(false);
+      e.preventDefault();
+      return;
+    }
+    if (state.questOpen) {
+      setQuestOpen(false);
+      e.preventDefault();
+      return;
+    }
+    if (state.boardOpen) {
+      setBoardOpen(false);
       e.preventDefault();
       return;
     }
@@ -1994,6 +2055,16 @@ window.addEventListener('keydown', (e) => {
   if (k === 'v') {
     e.preventDefault();
     if (!e.repeat) setPhotoMode(!state.photoMode);
+    return;
+  }
+  if (k === 'k') {
+    e.preventDefault();
+    setQuestOpen(!state.questOpen);
+    return;
+  }
+  if (k === 'l') {
+    e.preventDefault();
+    setBoardOpen(!state.boardOpen);
     return;
   }
   if (k === 'q' || k === 'r') {
@@ -2261,6 +2332,12 @@ els.btnStation.addEventListener('click', (e) => { switchStation(1); e.currentTar
 els.interactBar.addEventListener('click', (e) => { doInteract(); e.currentTarget.blur(); });
 els.btnBag.addEventListener('click', (e) => { setBagOpen(!state.bagOpen); e.currentTarget.blur(); });
 els.btnCloseBag.addEventListener('click', () => setBagOpen(false));
+els.btnQuest.addEventListener('click', (e) => { setQuestOpen(!state.questOpen); e.currentTarget.blur(); });
+els.btnCloseQuest.addEventListener('click', () => setQuestOpen(false));
+els.btnBoard.addEventListener('click', (e) => { setBoardOpen(!state.boardOpen); e.currentTarget.blur(); });
+els.btnCloseBoard.addEventListener('click', () => setBoardOpen(false));
+els.boardForm.addEventListener('submit', (e) => { e.preventDefault(); submitBoard(); });
+els.btnCloseGift.addEventListener('click', () => { state.giftItem = null; renderBag(); });
 
 els.btnChat.addEventListener('click', (e) => {
   setChatOpen(!state.chatOpen);
@@ -2434,10 +2511,193 @@ function setPassportOpen(open) {
   if (next) {
     if (state.chatOpen) setChatOpen(false);
     if (state.bagOpen) setBagOpen(false);
+    if (state.questOpen) setQuestOpen(false);
+    if (state.boardOpen) setBoardOpen(false);
     if (state.photoMode) setPhotoMode(false);
     renderPassport();
     popEl(els.btnPassport);
   }
+}
+
+// ---------------------------------------------------------------------------
+// 今夜委托 / 小镇留言板 / 口袋送礼
+// ---------------------------------------------------------------------------
+
+function renderQuest() {
+  if (els.questCount) {
+    const done = (state.quests || []).filter((q) => q.done).length;
+    els.questCount.textContent = `${done}/${QUESTS.length}`;
+  }
+  if (els.questPanel) els.questPanel.classList.toggle('complete', (state.quests || []).length > 0 && state.quests.every((q) => q.done));
+  if (els.questDay) els.questDay.textContent = state.questDay ? `· ${state.questDay}` : '';
+  if (!els.questGrid) return;
+  if (!state.quests.length) {
+    state.quests = QUESTS.map((q) => ({ id: q.id, icon: q.icon, title: q.title, sub: q.sub, goal: q.goal, reward: q.reward, progress: 0, done: false }));
+  }
+  els.questGrid.textContent = '';
+  for (const q of state.quests) {
+    const row = document.createElement('div');
+    row.className = 'quest-item' + (q.done ? ' done' : '');
+    const top = document.createElement('div');
+    top.className = 'quest-top';
+    const ic = document.createElement('span');
+    ic.className = 'quest-ic'; ic.textContent = q.icon; ic.setAttribute('aria-hidden', 'true');
+    const nm = document.createElement('span');
+    nm.className = 'quest-name'; nm.textContent = q.title;
+    const rw = document.createElement('span');
+    rw.className = 'quest-reward'; rw.textContent = `+${q.reward} 币`;
+    top.append(ic, nm, rw);
+    const sub = document.createElement('div');
+    sub.className = 'quest-sub'; sub.textContent = q.sub;
+    const track = document.createElement('div');
+    track.className = 'quest-track';
+    const fill = document.createElement('div');
+    fill.className = 'quest-fill';
+    fill.style.width = `${Math.round((q.progress || 0) / Math.max(1, q.goal) * 100)}%`;
+    track.appendChild(fill);
+    const foot = document.createElement('div');
+    foot.className = 'quest-foot-row';
+    const prog = document.createElement('span');
+    prog.textContent = `${q.progress || 0} / ${q.goal}`;
+    const stat = document.createElement('span');
+    stat.textContent = q.done ? '已完成 ✓' : '进行中';
+    foot.append(prog, stat);
+    row.append(top, sub, track, foot);
+    els.questGrid.appendChild(row);
+  }
+}
+
+function setQuestOpen(open) {
+  const next = Boolean(open) && state.joined;
+  if (next === state.questOpen) return;
+  state.questOpen = next;
+  if (next) {
+    if (state.chatOpen) setChatOpen(false);
+    if (state.bagOpen) setBagOpen(false);
+    if (state.passportOpen) setPassportOpen(false);
+    if (state.boardOpen) setBoardOpen(false);
+    if (state.photoMode) setPhotoMode(false);
+    renderQuest();
+    if (els.btnQuest) popEl(els.btnQuest);
+  }
+  if (els.questPanel) {
+    els.questPanel.classList.toggle('open', next);
+    els.questPanel.setAttribute('aria-hidden', String(!next));
+  }
+  if (els.btnQuest) els.btnQuest.setAttribute('aria-pressed', String(next));
+}
+
+function onQuest(msg) {
+  state.quests = Array.isArray(msg.list) ? msg.list : [];
+  if (msg.day) state.questDay = msg.day;
+  renderQuest();
+  if (els.btnQuest) popEl(els.btnQuest);
+}
+
+function renderBoard() {
+  if (!els.boardList) return;
+  els.boardList.textContent = '';
+  const list = (state.board || []).slice(-24).reverse();
+  if (!list.length) {
+    const empty = document.createElement('p');
+    empty.className = 'gift-empty';
+    empty.textContent = '还没有便签。写下第一句，贴在公告栏上吧。';
+    els.boardList.appendChild(empty);
+    return;
+  }
+  for (const e of list) {
+    const row = document.createElement('div');
+    row.className = 'board-entry';
+    const meta = document.createElement('div');
+    meta.className = 'board-meta';
+    const when = e.ts ? new Date(e.ts).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }) : '';
+    const who = document.createElement('span');
+    who.textContent = e.name || '路人';
+    const at = document.createElement('span');
+    at.textContent = when;
+    meta.append(who, at);
+    const text = document.createElement('div');
+    text.className = 'board-text'; text.textContent = e.text || '';
+    row.append(meta, text);
+    els.boardList.appendChild(row);
+  }
+}
+
+function setBoardOpen(open) {
+  const next = Boolean(open) && state.joined;
+  if (next === state.boardOpen) return;
+  state.boardOpen = next;
+  if (next) {
+    if (state.chatOpen) setChatOpen(false);
+    if (state.bagOpen) setBagOpen(false);
+    if (state.passportOpen) setPassportOpen(false);
+    if (state.questOpen) setQuestOpen(false);
+    renderBoard();
+    if (els.btnBoard) popEl(els.btnBoard);
+  }
+  if (els.boardPanel) {
+    els.boardPanel.classList.toggle('open', next);
+    els.boardPanel.setAttribute('aria-hidden', String(!next));
+  }
+  if (els.btnBoard) els.btnBoard.setAttribute('aria-pressed', String(next));
+}
+
+function onBoard(msg) {
+  state.board = Array.isArray(msg.entries) ? msg.entries.slice() : [];
+  setBoardOpen(true);
+}
+
+function onBoardNew(msg) {
+  if (!msg || !msg.entry) return;
+  state.board.push(msg.entry);
+  if (state.board.length > 24) state.board.splice(0, state.board.length - 24);
+  renderBoard();
+  if (!state.boardOpen && msg.entry.id !== (state.me && state.me.id)) {
+    showToast(`📋 ${msg.entry.name} 在公告栏留了新便签`, 1800, true);
+  }
+}
+
+function submitBoard() {
+  if (!state.joined || !els.boardInput) return;
+  const text = els.boardInput.value.replace(/\s+/g, ' ').trim().slice(0, BOARD_TEXT_MAX);
+  if (!text) { showToast('先写一句话再贴上去吧～', 1500); return; }
+  if (!send({ t: 'boardpost', text })) return;
+  els.boardInput.value = '';
+  showToast('📋 便签贴好了。', 1500, true);
+}
+
+function renderGiftTargets() {
+  if (!els.giftBar || !els.giftTargets) return;
+  const item = state.giftItem && ITEMS[state.giftItem] ? ITEMS[state.giftItem] : null;
+  if (!item) { els.giftBar.hidden = true; return; }
+  els.giftBar.hidden = false;
+  if (els.giftItemName) els.giftItemName.textContent = item.name;
+  const me = state.me;
+  const near = me ? [...state.players.values()].filter((p) => p.id !== me.id && p.zone === me.zone && Math.hypot(p.x - me.x, p.y - me.y) <= GIFT_RANGE) : [];
+  els.giftTargets.textContent = '';
+  if (!near.length) {
+    const hint = document.createElement('span');
+    hint.className = 'gift-empty';
+    hint.textContent = `身边 ${GIFT_RANGE} 步内没有可以送的人。`;
+    els.giftTargets.appendChild(hint);
+    return;
+  }
+  for (const p of near) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'gift-chip';
+    b.textContent = `🎁 ${p.name}`;
+    b.addEventListener('click', () => sendGift(p.id));
+    els.giftTargets.appendChild(b);
+  }
+}
+
+function sendGift(toId) {
+  const item = state.giftItem;
+  if (!item || !state.joined || !state.items.includes(item)) return;
+  if (!send({ t: 'gift', to: Number(toId), item })) return;
+  state.giftItem = null;
+  renderBag();
 }
 
 // ---------------------------------------------------------------------------
@@ -2700,4 +2960,4 @@ initLobby();
 requestAnimationFrame(loop);
 
 // 调试 / 自动化测试句柄（不影响游戏逻辑）
-window.__RAINY__ = { state, renderer, radio, send, doInteract, openMinigame, mgHit, setPhotoMode, savePhoto, cycleQuality, setPassportOpen };
+window.__RAINY__ = { state, renderer, radio, send, doInteract, openMinigame, mgHit, setPhotoMode, savePhoto, cycleQuality, setPassportOpen, setQuestOpen, setBoardOpen, renderBag, renderQuest, renderBoard, submitBoard, sendGift };

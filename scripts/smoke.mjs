@@ -1519,6 +1519,55 @@ async function main() {
     ok('拾光收集流程可完成', false, err.message);
   }
 
+  section('⑥b 今夜委托 / 公告栏便签 / 口袋送礼');
+  {
+    ok('数据层提供 5 个今夜委托与送礼 / 便签限制', G.QUESTS.length === 5 && G.QUEST_IDS.includes('q-note') && G.BOARD_TEXT_MAX === 40 && G.GIFT_RANGE === 7,
+      `quests=${G.QUESTS.length} boardMax=${G.BOARD_MAX_ENTRIES}`);
+    ok('委托日期键按北京时间生成', /^\d{4}-\d{2}-\d{2}$/.test(G.questDateKey(Date.now())));
+
+    const n1 = new Client('N1'), n2 = new Client('N2');
+    const w1 = await n1.join('委托甲', 'mustard');
+    const w2 = await n2.join('委托乙', 'sky');
+    makeTracker(n1); makeTracker(n2);
+    ok('欢迎包带今夜委托列表与公告栏便签', w1.quest && w1.quest.list.length === 5 && Array.isArray(w1.board) && w2.quest && w2.quest.list.length === 5);
+    ok('新玩家委托进度初始为 0', w1.quest.list.every((q) => q.progress === 0 && !q.done));
+
+    const mN1 = n1.mark(), mN2 = n2.mark();
+    n1.send({ t: 'boardpost', text: '雨夜的第一张便签 · smoke' });
+    const noteA = await n1.waitEvent((e) => e.t === 'boardnew' && /第一张便签/.test(e.entry.text || ''), 2200, 'boardnew self', mN1).catch(() => null);
+    const noteB = await n2.waitEvent((e) => e.t === 'boardnew' && /第一张便签/.test(e.entry.text || ''), 2200, 'boardnew other', mN2).catch(() => null);
+    const qDone = await n1.waitEvent((e) => e.t === 'quest' && e.list.some((q) => q.id === 'q-note' && q.done), 2200, 'quest done', mN1).catch(() => null);
+    const meReward = await n1.waitEvent((e) => e.t === 'me' && e.coins >= 6, 2200, 'quest reward', mN1).catch(() => null);
+    ok('公告栏便签实时广播给所有玩家', Boolean(noteA) && Boolean(noteB) && noteA.entry.text === noteB.entry.text, noteA ? noteA.entry.text : 'no note');
+    ok('完成「留一句话」委托后进度完成并自动奖励小镇币', Boolean(qDone) && Boolean(meReward), meReward ? `coins=${meReward.coins}` : 'no reward');
+    ok('公告栏便签带作者与时间戳', Boolean(noteB) && noteB.entry.name === '委托甲' && Number.isFinite(noteB.entry.ts));
+
+    const reachedVend = await walkToPoint(n1, 11.0, 14.2, 0.4, 8000)
+      && await walkToPoint(n1, 17.0, 14.2, 0.4, 10000)
+      && await walkToPoint(n1, 17.0, 11.2, 0.4, 8000);
+    const mUse = n1.mark();
+    n1.send({ t: 'use', id: 'vending-a' });
+    const invGift = await n1.waitEvent((e) => e.t === 'inv' && e.items.length > 0, 1800, 'gift source inv', mUse).catch(() => null);
+    ok('走到售货机取到一件可送的小东西', Boolean(reachedVend) && Boolean(invGift), invGift ? JSON.stringify(invGift.items) : 'no inv');
+
+    if (invGift) {
+      const item = invGift.items[0];
+      const mG1 = n1.mark(), mG2 = n2.mark();
+      n1.send({ t: 'gift', to: n2.id, item });
+      const invAfter = await n1.waitEvent((e) => e.t === 'inv' && e.items.length === 0, 1800, 'giver inv', mG1).catch(() => null);
+      const invRecv = await n2.waitEvent((e) => e.t === 'inv' && e.items.includes(item), 1800, 'receiver inv', mG2).catch(() => null);
+      const noticeRecv = await n2.waitEvent((e) => e.t === 'notice' && /送你/.test(e.text || ''), 1800, 'gift notice', mG2).catch(() => null);
+      ok('口袋礼物从赠送者扣减并进入接收者口袋', Boolean(invAfter) && Boolean(invRecv), invRecv ? JSON.stringify(invRecv.items) : 'no recv inv');
+      const fxRecv = await n2.waitEvent((e) => e.t === 'fx' && e.k === 'gift' && e.by === n1.id, 1800, 'gift fx', mG2).catch(() => null);
+      ok('接收者收到送礼提示与全房间特效', Boolean(noticeRecv) && Boolean(fxRecv), noticeRecv ? noticeRecv.text : 'no notice');
+    }
+    const leaveMark = a.mark();
+    n1.close(); n2.close();
+    await a.waitEvent((e) => e.t === 'leave' && e.id === n1.id, 2000, 'N1 leave', leaveMark).catch(() => null);
+    await a.waitEvent((e) => e.t === 'leave' && e.id === n2.id, 2000, 'N2 leave', leaveMark).catch(() => null);
+    await sleep(120);
+  }
+
   section('⑦ 断线 / 重连 / 连接数限制');
   {
     const mark = a.mark();

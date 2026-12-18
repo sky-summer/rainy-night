@@ -1746,6 +1746,29 @@ export const STAMP_SPOTS = Object.freeze([
 export const COIN_REWARDS = Object.freeze({
   stamp: 5, allStamps: 30, minigamePerHit: 4, light: 2, marketBonus: 2,
 });
+/**
+ * 今夜委托：每天（北京时间 00:00）刷新的小目标，服务端记录进度并发小镇币。
+ * 只做「今夜」的轻量循环，不追求复杂成就系统：人人今晚都能从头开始。
+ */
+export const QUESTS = Object.freeze([
+  Object.freeze({ id: 'q-taste', icon: '🧺', title: '夜市尝鲜', sub: '在摊位 / 商店互动，领取 3 件小东西', goal: 3, reward: 8 }),
+  Object.freeze({ id: 'q-stamp', icon: '📍', title: '盖章学徒', sub: '走进小屋互动，盖 2 枚章', goal: 2, reward: 10 }),
+  Object.freeze({ id: 'q-play', icon: '🎮', title: '霓虹快手', sub: '完成任意小游戏 1 次（至少命中 2）', goal: 1, reward: 12 }),
+  Object.freeze({ id: 'q-ride', icon: '🚌', title: '夜行车票', sub: '坐一次夜班公交或 Y01 慢车', goal: 1, reward: 10 }),
+  Object.freeze({ id: 'q-note', icon: '📋', title: '留一句话', sub: '在小镇公告栏写 1 张便签', goal: 1, reward: 6 }),
+]);
+export const QUEST_IDS = Object.freeze(QUESTS.map((q) => q.id));
+
+/** 公告栏便签与口袋送礼的限制 */
+export const BOARD_TEXT_MAX = 40;
+export const BOARD_MAX_ENTRIES = 24;
+export const GIFT_RANGE = 7;
+
+/** 北京时间（UTC+8）的日期键，用于「今夜委托」跨天刷新 */
+export function questDateKey(ts = Date.now()) {
+  return new Date(ts + 8 * 3600 * 1000).toISOString().slice(0, 10);
+}
+
 export const ALL_STAMP_TITLE = '雨夜常客';
 
 export const MINIGAMES = Object.freeze({
