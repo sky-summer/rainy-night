@@ -21,6 +21,15 @@ const PI = Math.PI;
 const TAU = PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const damp = (cur, target, rate, dt) => cur + (target - cur) * (1 - Math.exp(-rate * dt));
+// 角色动画需要一个数值种子。NPC / 宠物 id 是字符串（如 npc-commuter / pet-xxx），
+// 直接参与算术会得到 NaN，导致 Math.sin(NaN) 让头部坐标失效、头被整个跳过。这里统一转成稳定数值。
+function idSeed(v) {
+  if (typeof v === 'number' && Number.isFinite(v)) return v;
+  let h = 17;
+  const s = String(v == null ? '' : v);
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+  return Math.abs(h % 9973) + 1;
+}
 
 const CHAR_W = 120, CHAR_H = 140, CHAR_FOOT_Y = 130;
 const CHAR_SCALE = 0.019; // 每个逻辑像素对应的世界单位（人物约 1.9 高，比店门矮一点，微缩感更足）
@@ -71,7 +80,7 @@ function paintCharacter(g, o) {
   const pal = o.pal;
   const face = o.face;
   const now = o.now || 0;
-  const id = o.id || 1;
+  const id = idSeed(o.id || 1);
   const phase = (o.phase || 0) * 1.15;
   const moving = Boolean(o.moving) && !o.sit;
   g.clearRect(-60, -130, 120, 140);

@@ -12,6 +12,14 @@ import * as Art from './art.js';
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const damp = (cur, target, rate, dt) => cur + (target - cur) * (1 - Math.exp(-rate * dt));
+// NPC / 宠物 id 为字符串，直接参与算术会得到 NaN 使头部绘制失效（无头），统一转成稳定数值种子。
+function idSeed(v) {
+  if (typeof v === 'number' && Number.isFinite(v)) return v;
+  let h = 17;
+  const s = String(v == null ? '' : v);
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+  return Math.abs(h % 9973) + 1;
+}
 
 const CAM_DIST = 46;
 const CHAR_W = 120, CHAR_H = 140, CHAR_FOOT_Y = 130;
@@ -37,7 +45,7 @@ function paintCharacter(g, o) {
   const pal = o.pal;
   const face = o.face;
   const now = o.now || 0;
-  const id = o.id || 1;
+  const id = idSeed(o.id || 1);
   const phase = (o.phase || 0) * 1.15;
   const moving = Boolean(o.moving) && !o.sit;
   g.clearRect(-60, -130, 120, 140);

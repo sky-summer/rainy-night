@@ -389,7 +389,24 @@ async function main() {
       ok('Y02 老仓支线：南站 ↔ 老仓乘降所时刻表与站台齐全', Boolean(chain2) && y2.stops.length === 2
         && Number.isFinite(pose.x) && Number.isFinite(G.trainEta2(Date.now(), 'train-east')),
         y2 ? `${y2.label} cycle=${y2.cycle}` : 'missing');
-      ok('Y01 / Y02 同轨两班位置错开（铁道东段覆盖）', Math.abs(G.trainPose(Date.now()).x - pose.x) > 0.5);
+      // 两条线周期不同（40s / 36s）且共用站台，某几个瞬间会同时停在南站属于正常现象；
+      // 以单一 Date.now() 取样会随机失败。改为验证真正要保证的性质：一西一东覆盖铁道两端，
+      // 且在一个完整周期窗口内大多数时刻两车是分开的（时刻表确实错开，不是永远叠在一起）。
+      {
+        let apart = 0, total = 0;
+        // 以固定的相位基准（0 起）覆盖两线周期的最小公倍数 360s，结果完全确定、与调用时刻无关。
+        const span = Math.max(G.TRAIN_ROUTE.cycle, y2.cycle) * 10;
+        for (let t = 0; t <= span * 1000; t += 500) {
+          total++;
+          if (Math.abs(G.trainPose(t).x - G.trainPose2(t).x) > 0.5) apart++;
+        }
+        const ratio = apart / total;
+        ok('Y01 / Y02 一西一东覆盖铁道两端且班次错开',
+          G.TRAIN_ROUTE.haltX < G.TRAIN_ROUTE.stationX - 15
+          && y2.haltX > y2.stationX + 15
+          && ratio > 0.6,
+          `west=${G.TRAIN_ROUTE.haltX} east=${y2.haltX} apart=${(ratio * 100).toFixed(0)}%`);
+      }
     }
     ok('铁道道床阻挡通行但站台可站立', G.COLLIDERS.some((c) => c.id === 'rail-bed' && c.d === 3) && G.collidesIn('street', 27.3, 80.2, 0.27) && !G.collidesIn('street', 27.3, 79.3, 0.27) && G.collidesIn('street', 39.3, 83.0, 0.27));
     ok('南站 / 老仓市集给物互动点物品池已登记', Array.isArray(G.ITEM_POOLS.station) && G.ITEM_POOLS.station.length > 0 && G.ITEM_POOLS.station.every((k) => k === 'train_ticket' && G.ITEMS[k]) && Array.isArray(G.ITEM_POOLS.oldmarket) && G.ITEM_POOLS.oldmarket.every((k) => k === 'postcard' && G.ITEMS[k]),
