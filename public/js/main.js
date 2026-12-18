@@ -6,7 +6,7 @@ import {
   STORE_DOOR, STORE_WORLD, BENCH_SPOT, randomGuestName, sitSpotFor,
   DOORS, DOOR_BY_ZONE, isInteriorZone, zoneOf,
   normalizeInput, resolveMoveIn, speedFor, dirIndexFromVec,
-  collidesIn, ZONES, BUS_ROUTE, busEta, trainEta, ridePose,
+  collidesIn, ZONES, BUS_ROUTE, BUS_LINES, busEta, trainEta, trainEta2, busLineOfStop, ridePose,
   weatherAt, townEventAt, STAMP_SPOTS, COIN_REWARDS, MINIGAMES, ALL_STAMP_TITLE,
   QUESTS, GIFT_RANGE, BOARD_TEXT_MAX, npcActors, questDateKey,
   NPCS, NPC_CHAT, NPC_GIFT_RANGE, npcStage, npcChatLines,
@@ -213,6 +213,7 @@ const state = {
   shopOpen: false,
   achOpen: false,
   albumOpen: false,
+  routesOpen: false,
   // 画质档位：auto（自动）/ high / mid / low
   quality: ['high', 'mid', 'low'].includes(profile.quality) ? profile.quality : 'auto',
   // 拍照模式 / 小游戏 / 自动互动 / 共伞
@@ -247,7 +248,7 @@ let lastPromptSig = '';
 const renderer = new Renderer(els.canvas, els.overlay);
 const radio = new RainRadio(state.musicStation);
 const IT_BY_ID = Object.fromEntries(INTERACTABLES.map((it) => [it.id, it]));
-const BUS_STOP_IDS = new Set(BUS_ROUTE.stops);
+const BUS_STOP_IDS = new Set(BUS_LINES.flatMap((l) => l.stops));
 
 // 画质档位：auto 时按设备粗判（软件渲染 / 低配手机 → 中，普通手机 → 中，桌面 → 高）
 function resolveQuality() {
@@ -314,13 +315,14 @@ function parseRide(raw) {
   if (!raw) return null;
   if (typeof raw === 'object') {
     return {
-      kind: raw.kind === 'train' ? 'train' : 'bus',
+      kind: raw.kind === 'train' || raw.kind === 'train2' ? raw.kind : 'bus',
       bus: typeof raw.bus === 'number' ? raw.bus : 0,
+      line: typeof raw.line === 'number' ? raw.line : 0,
       stop: raw.stop || null,
       next: raw.next || null,
     };
   }
-  return { kind: 'bus', bus: 0, stop: null, next: null };
+  return { kind: 'bus', bus: 0, line: 0, stop: null, next: null };
 }
 
 function makePlayer(raw) {
@@ -668,6 +670,7 @@ function hideReconnect() {
 
 function startPing() {
   stopPing();
+  state.routesTimer = setInterval(() => { if (state.routesOpen) renderRoutes(); }, 1000);
   state.pingTimer = setInterval(() => {
     if (!state.joined) return;
     const c = ++state.pingSeq;
@@ -771,7 +774,7 @@ function onZone(msg) {
 function onRide(msg) {
   if (!state.me) return;
   if (msg.on) {
-    state.me.ride = { kind: msg.kind === 'train' ? 'train' : 'bus', bus: typeof msg.bus === 'number' ? msg.bus : 0, stop: msg.stop || null, next: msg.next || null };
+    state.me.ride = { kind: msg.kind === 'train' || msg.kind === 'train2' ? msg.kind : 'bus', bus: typeof msg.bus === 'number' ? msg.bus : 0, line: typeof msg.line === 'number' ? msg.line : 0, stop: msg.stop || null, next: msg.next || null };
     state.me.sit = false;
     if (moveTarget) cancelAutoMove(true); // 上车后不再自动走路，也熄灭目的地光圈
     state.input.x = 0; state.input.y = 0;
@@ -1216,9 +1219,9 @@ function syncZoneUI() {
 function ridePrompt(ride, now) {
   const pose = ridePose(ride, now);
   if (!pose) return null;
-  const isTrain = ride.kind === 'train';
+  const isTrain = ride.kind === 'train' || ride.kind === 'train2';
   const icon = isTrain ? '🚆' : '🚌';
-  const name = isTrain ? 'Y01 慢车' : 'N24 环线';
+  const name = ride.kind === 'train2' ? 'Y02 支线' : isTrain ? 'Y01 慢车' : (BUS_LINES[ride.line || 0] || BUS_LINES[0]).short + ' 环线';
   if (pose.atStop) {
     const it = IT_BY_ID[pose.atStop];
     const label = it ? it.label : '本站';
@@ -1238,13 +1241,17 @@ function interactPrompt(me, it) {
   let sub = it.label;
   if (it.kind === 'sit' && me.sit) text = '起身继续散步';
   if (it.kind === 'bus' && it.next && BUS_STOP_IDS.has(it.id)) {
-    const eta = busEta(serverNow(), it.id);
-    if (eta != null && eta <= 0.001) { text = '🚌 N24 进站停靠中 · 上车'; sub = `${it.label} · 上车后随车去下一站`; }
-    else if (eta != null) { text = `等 N24 进站 · 约 ${Math.max(1, Math.ceil(eta))} 秒`; sub = `${it.label} · 车停稳后再上车`; }
-  } else if (it.kind === 'train') {
-    const eta = trainEta(serverNow(), it.id);
-    if (eta != null && eta <= 0.001) { text = '🚆 Y01 进站停靠中 · 上车'; sub = `${it.label} · 上车后随车去下一站`; }
-    else if (eta != null) { text = `等 Y01 进站 · 约 ${Math.max(1, Math.ceil(eta))} 秒`; sub = `${it.label} · 车停稳后再上车`; }
+    const li = busLineOfStop(it.id);
+    const line = BUS_LINES[li] || BUS_LINES[0];
+    const eta = busEta(serverNow(), it.id, li);
+    if (eta != null && eta <= 0.001) { text = `🚌 ${line.short} 进站停靠中 · 上车`; sub = `${it.label} · 上车后随车去下一站`; }
+    else if (eta != null) { text = `等 ${line.short} 进站 · 约 ${Math.max(1, Math.ceil(eta))} 秒`; sub = `${it.label} · 车停稳后再上车`; }
+  } else if (it.kind === 'train' || it.kind === 'train2') {
+    const y2 = it.kind === 'train2';
+    const short = y2 ? 'Y02' : 'Y01';
+    const eta = y2 ? trainEta2(serverNow(), it.id) : trainEta(serverNow(), it.id);
+    if (eta != null && eta <= 0.001) { text = `🚆 ${short} 进站停靠中 · 上车`; sub = `${it.label} · 上车后随车去下一站`; }
+    else if (eta != null) { text = `等 ${short} 进站 · 约 ${Math.max(1, Math.ceil(eta))} 秒`; sub = `${it.label} · 车停稳后再上车`; }
   }
   return { kind: 'use', id: it.id, item: it, icon: it.icon, text, sub };
 }
@@ -1472,7 +1479,7 @@ function updateMusicUI() {
   const on = radio.enabled;
   els.btnMusic.classList.toggle('is-muted', !on);
   els.btnMusic.setAttribute('aria-pressed', String(on));
-  els.btnMusic.title = `${on ? '静音' : '打开'}雨夜电台（M）· 按 N / P 换台`;
+  els.btnMusic.title = `${on ? '静音' : '打开'}雨夜电台（Y）· 按 Z / X 换台`;
   els.musicLabel.textContent = on ? `雨夜电台 · ${st.name}` : '雨夜电台 · 已静音';
   if (els.musicSub) els.musicSub.textContent = st.sub;
 }
@@ -2064,6 +2071,7 @@ window.addEventListener('keydown', (e) => {
     if (state.achOpen) { setAchOpen(false); e.preventDefault(); return; }
     if (state.dailyOpen) { setDailyOpen(false); e.preventDefault(); return; }
     if (state.albumOpen) { setAlbumOpen(false); e.preventDefault(); return; }
+    if (state.routesOpen) { setRoutesOpen(false); e.preventDefault(); return; }
     if (state.questOpen) {
       setQuestOpen(false);
       e.preventDefault();
@@ -2141,6 +2149,7 @@ window.addEventListener('keydown', (e) => {
   if (k === 'i') { e.preventDefault(); setAchOpen(!state.achOpen); return; }
   if (k === 'o') { e.preventDefault(); setDailyOpen(!state.dailyOpen); return; }
   if (k === 'p') { e.preventDefault(); setAlbumOpen(!state.albumOpen); return; }
+  if (k === 'm') { e.preventDefault(); setRoutesOpen(!state.routesOpen); return; }
   if (k === 'n') { e.preventDefault(); if (!e.repeat) talkToNpc(); return; }
   if (k === 'g') { e.preventDefault(); setActOpen(!state.actOpen); return; }
   if (k === 'h') { e.preventDefault(); if (!e.repeat) send({ t: 'eventhelp' }); return; }
@@ -2166,14 +2175,10 @@ window.addEventListener('keydown', (e) => {
     if (!state.chatOpen) setChatOpen(true); else els.chatInput.focus({ preventScroll: true });
     return;
   }
-  if (k === 'm') {
+  if (k === 'y') { e.preventDefault(); toggleMusic(); return; }
+  if (k === 'z' || k === 'x') {
     e.preventDefault();
-    toggleMusic();
-    return;
-  }
-  if (k === 'n' || k === 'p') {
-    e.preventDefault();
-    if (!e.repeat) switchStation(k === 'n' ? 1 : -1);
+    if (!e.repeat) switchStation(k === 'z' ? 1 : -1);
     return;
   }
   if (k >= '1' && k <= '6' && k.length === 1) {
@@ -2421,6 +2426,8 @@ if ($('#btnDaily')) $('#btnDaily').addEventListener('click', (e) => { setDailyOp
 if ($('#btnCloseDaily')) $('#btnCloseDaily').addEventListener('click', () => setDailyOpen(false));
 if ($('#btnAlbum')) $('#btnAlbum').addEventListener('click', (e) => { setAlbumOpen(!state.albumOpen); e.currentTarget.blur(); });
 if ($('#btnCloseAlbum')) $('#btnCloseAlbum').addEventListener('click', () => setAlbumOpen(false));
+if ($('#btnRoutes')) $('#btnRoutes').addEventListener('click', (e) => { setRoutesOpen(!state.routesOpen); e.currentTarget.blur(); });
+if ($('#btnCloseRoutes')) $('#btnCloseRoutes').addEventListener('click', () => setRoutesOpen(false));
 if ($('#btnTalk')) $('#btnTalk').addEventListener('click', (e) => { talkToNpc(); e.currentTarget.blur(); });
 if ($('#btnCloseNpc')) $('#btnCloseNpc').addEventListener('click', () => closeNpcDialog());
 if ($('#btnAct')) $('#btnAct').addEventListener('click', (e) => { setActOpen(!state.actOpen); e.currentTarget.blur(); });
@@ -3015,6 +3022,42 @@ function setAlbumOpen(open) {
   if (p) { p.classList.toggle('open', state.albumOpen); p.setAttribute('aria-hidden', String(!state.albumOpen)); }
   if (state.albumOpen) { closeAllPanelsExcept('album'); renderAlbum(); }
 }
+function setRoutesOpen(open) {
+  state.routesOpen = Boolean(open);
+  const p = $('#routesPanel');
+  if (p) { p.classList.toggle('open', state.routesOpen); p.setAttribute('aria-hidden', String(!state.routesOpen)); }
+  if (state.routesOpen) { closeAllPanelsExcept('routes'); renderRoutes(); }
+}
+function renderRoutes() {
+  const list = $('#routesList');
+  if (!list) return;
+  list.innerHTML = '';
+  const now = serverNow();
+  const byId = IT_BY_ID;
+  for (let li = 0; li < BUS_LINES.length; li++) {
+    const line = BUS_LINES[li];
+    const box = document.createElement('div'); box.className = 'route-block';
+    const head = document.createElement('div'); head.className = 'route-head';
+    head.textContent = `🚌 ${line.label} · ${line.buses} 班 · ${Math.round(20 + line.stops.length * 6)}s/圈`;
+    box.appendChild(head);
+    const row = document.createElement('div'); row.className = 'route-stops';
+    for (const id of line.stops) {
+      const it = byId[id];
+      const eta = busEta(now, id, li);
+      const chip = document.createElement('span'); chip.className = 'route-chip' + (eta != null && eta <= 0.001 ? ' here' : '');
+      chip.textContent = `${it ? it.label : id} ${eta == null ? '' : eta <= 0.001 ? '进站' : Math.ceil(eta) + 's'}`;
+      row.appendChild(chip);
+    }
+    box.appendChild(row);
+    list.appendChild(box);
+  }
+  const rails = document.createElement('div'); rails.className = 'route-block';
+  rails.innerHTML = `<div class="route-head">🚆 Y01 夜班慢车 · 南站 ↔ 西道口</div><div class="route-stops"><span class="route-chip">南站 ${Math.ceil(trainEta(now, 'train-station'))}s</span><span class="route-chip">西道口 ${Math.ceil(trainEta(now, 'train-west'))}s</span></div>`;
+  list.appendChild(rails);
+  const rails2 = document.createElement('div'); rails2.className = 'route-block';
+  rails2.innerHTML = `<div class="route-head">🚆 Y02 老仓支线 · 南站 ↔ 老仓</div><div class="route-stops"><span class="route-chip">2 站台 ${Math.ceil(trainEta2(now, 'train-station-y2'))}s</span><span class="route-chip">老仓 ${Math.ceil(trainEta2(now, 'train-east'))}s</span></div>`;
+  list.appendChild(rails2);
+}
 function setActOpen(open) {
   state.actOpen = Boolean(open);
   const p = $('#actPanel');
@@ -3048,6 +3091,7 @@ function closeAllPanelsExcept(keep) {
   if (keep !== 'ach' && state.achOpen) setAchOpen(false);
   if (keep !== 'daily' && state.dailyOpen) setDailyOpen(false);
   if (keep !== 'album' && state.albumOpen) setAlbumOpen(false);
+  if (keep !== 'routes' && state.routesOpen) setRoutesOpen(false);
   if (keep !== 'npc' && state.npcDialogOpen) closeNpcDialog();
 }
 function renderAllSocial() {
@@ -3336,4 +3380,4 @@ initLobby();
 requestAnimationFrame(loop);
 
 // 调试 / 自动化测试句柄（不影响游戏逻辑）
-window.__RAINY__ = { state, renderer, radio, send, doInteract, openMinigame, mgHit, setPhotoMode, savePhoto, cycleQuality, setPassportOpen, setQuestOpen, setBoardOpen, renderBag, renderQuest, renderBoard, submitBoard, sendGift, talkToNpc, giftNpc, setShopOpen, setAchOpen, setDailyOpen, setAlbumOpen, setActOpen, nearestNpc, recordPhoto };
+window.__RAINY__ = { state, renderer, radio, send, doInteract, openMinigame, mgHit, setPhotoMode, savePhoto, cycleQuality, setPassportOpen, setQuestOpen, setBoardOpen, renderBag, renderQuest, renderBoard, submitBoard, sendGift, talkToNpc, giftNpc, setShopOpen, setAchOpen, setDailyOpen, setAlbumOpen, setRoutesOpen, renderRoutes, setActOpen, nearestNpc, recordPhoto };

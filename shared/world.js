@@ -459,6 +459,54 @@ export const INTERIORS = Object.freeze([
     ],
   }),
   makeRoom({
+    id: 'arcade', label: '雨夜电玩城', icon: '🕹', sub: '通宵投币 · 街机与抓娃娃',
+    enter: '推门走进雨夜电玩城', leave: '揣着游戏币回到雨夜街区',
+    origin: { x: 2, z: 20.5 }, size: { w: 7, d: 6, h: 3.7 },
+    door: { side: 'N', at: 5.5, w: 1.7 },
+    theme: { floor: 0x3c3358, wall: 0x4a3a72, trim: 0x1f1a38, accent: 0xff5fb0, glow: 0x9fe8ff, wood: 0x413361, ext: 0x2d2748 },
+    props: [
+      { id: 'neon', x: 0.4, z: 0.28, w: 2.2, d: 0.1, h: 0.9, type: 'neon', text: '雨夜电玩城', solid: true },
+      { id: 'cabinet-a', x: 0.5, z: 1.4, w: 0.8, d: 0.9, h: 1.85, type: 'screen', solid: true },
+      { id: 'cabinet-b', x: 1.6, z: 1.4, w: 0.8, d: 0.9, h: 1.85, type: 'screen', solid: true },
+      { id: 'cabinet-c', x: 0.5, z: 3.5, w: 0.8, d: 0.9, h: 1.85, type: 'screen', solid: true },
+      { id: 'claw', x: 5.4, z: 1.2, w: 1.2, d: 1.0, h: 2.1, type: 'cabinet', solid: true },
+      { id: 'counter', x: 0.5, z: 4.0, w: 2.2, d: 0.9, h: 1.05, type: 'counter', solid: true },
+      { id: 'bench', x: 3.6, z: 4.6, w: 1.8, d: 0.7, h: 0.5, type: 'bench', solid: true },
+      { id: 'pinball', x: 5.5, z: 3.8, w: 1.0, d: 1.6, h: 1.3, type: 'table', solid: true },
+    ],
+  }),
+  makeRoom({
+    id: 'teahouse', label: '南岸茶屋', icon: '🍵', sub: '雨夜热茶 · 南岸避雨小屋',
+    enter: '掀开暖帘走进南岸茶屋', leave: '喝完茶回到南岸绿地',
+    origin: { x: 15, z: 106.5 }, size: { w: 6, d: 5, h: 3.5 },
+    door: { side: 'N', at: 18, w: 1.7 },
+    theme: { floor: 0x7a6a52, wall: 0xd6cdb0, trim: 0x4a382a, accent: 0xffcf8a, glow: 0xffe3b4, wood: 0x8a6a48, ext: 0x5a5248 },
+    props: [
+      { id: 'neon', x: 0.4, z: 0.28, w: 1.8, d: 0.1, h: 0.86, type: 'neon', text: '南岸茶屋', solid: true },
+      { id: 'counter', x: 0.5, z: 1.7, w: 2.4, d: 0.9, h: 1.05, type: 'counter', solid: true },
+      { id: 'shelf', x: 0.4, z: 0.6, w: 1.2, d: 0.7, h: 1.9, type: 'shelf', solid: true },
+      { id: 'table-a', x: 3.4, z: 1.8, w: 1.2, d: 0.9, h: 0.72, type: 'table', solid: true },
+      { id: 'bench-a', x: 0.6, z: 3.8, w: 1.6, d: 0.6, h: 0.5, type: 'bench', solid: true },
+      { id: 'bench-b', x: 4.2, z: 4.0, w: 1.6, d: 0.6, h: 0.5, type: 'bench', solid: true },
+      { id: 'plant', x: 5.1, z: 0.5, w: 0.55, d: 0.55, h: 1.1, type: 'plant', solid: true },
+      { id: 'screen', x: 1.0, z: 4.1, w: 1.6, d: 0.2, h: 1.6, type: 'board', solid: true },
+    ],
+  }),
+  makeRoom({
+    id: 'garage', label: '街角修车铺', icon: '🔧', sub: '雨夜补胎 · 老 Mechanic',
+    enter: '推开卷帘门走进修车铺', leave: '推门回到雨夜南街',
+    origin: { x: 35, z: 48 }, size: { w: 6, d: 4.5, h: 3.4 },
+    door: { side: 'N', at: 38, w: 1.8 },
+    theme: { floor: 0x5a5a62, wall: 0x77808c, trim: 0x2a303a, accent: 0xffb35f, glow: 0xffd7a0, wood: 0x6b6258, ext: 0x444b58 },
+    props: [
+      { id: 'neon', x: 0.4, z: 0.28, w: 2.0, d: 0.1, h: 0.9, type: 'neon', text: '修车铺', solid: true },
+      { id: 'counter', x: 0.5, z: 1.1, w: 2.2, d: 0.8, h: 1.02, type: 'counter', solid: true },
+      { id: 'lift', x: 3.6, z: 0.6, w: 1.9, d: 1.2, h: 1.15, type: 'crate', solid: true },
+      { id: 'tool', x: 0.5, z: 2.6, w: 1.5, d: 0.6, h: 1.8, type: 'cabinet', solid: true },
+      { id: 'bench', x: 4.4, z: 2.8, w: 0.6, d: 1.2, h: 0.55, type: 'bench', solid: true },
+    ],
+  }),
+  makeRoom({
     id: 'aquarium', label: '南岸水族馆', icon: '🐠', sub: '深海水光 · 雨夜也能看海',
     enter: '走进南岸水族馆', leave: '离开水族馆回到南岸',
     origin: { x: 30, z: 108 }, size: { w: 9, d: 6, h: 3.8 },
@@ -974,6 +1022,34 @@ export const BUS_ROUTE = Object.freeze({
   stops: Object.freeze(['bus-plaza-e', 'bus-plaza-w', 'bus-park-w', 'bus-terminal', 'bus-market', 'bus-east']),
 });
 
+// 全域公交网：N24 中部环线 + N12 北环（便利店 / 广场 / 河堤码头）+ N36 南岸环（南站 / 夜市 / 五景）。
+// 三条线共用同一套时刻算法与协议，站点按 line 索引归属，可在换乘站换线继续坐。
+export const BUS_LINES = Object.freeze([
+  Object.freeze({ id: 'n24', color: 0xc4883a, ...BUS_ROUTE }),
+  Object.freeze({
+    id: 'n12', label: 'N12 北岸环线', short: 'N12', color: 0x2f8ad0,
+    speed: 5.0, turnR: 1.6, dwell: 2.6, buses: 2,
+    lane: Object.freeze([
+      Object.freeze([68.2, 11.6]),
+      Object.freeze([3.0, 11.6]),
+      Object.freeze([3.0, 28.0]),
+      Object.freeze([68.2, 28.0]),
+    ]),
+    stops: Object.freeze(['n12-store', 'n12-diner', 'n12-plaza', 'n12-cinema', 'n12-river', 'n12-pier', 'n12-park']),
+  }),
+  Object.freeze({
+    id: 'n36', label: 'N36 南岸环线', short: 'N36', color: 0x9a5fd0,
+    speed: 5.0, turnR: 1.6, dwell: 2.6, buses: 2,
+    lane: Object.freeze([
+      Object.freeze([68.9, 86.0]),
+      Object.freeze([4.0, 86.0]),
+      Object.freeze([4.0, 120.0]),
+      Object.freeze([68.9, 120.0]),
+    ]),
+    stops: Object.freeze(['n36-gate', 'n36-bath', 'n36-green', 'n36-karaoke', 'n36-market', 'n36-river', 'n36-aqua', 'n36-tower']),
+  }),
+]);
+
 // ---------------------------------------------------------------------------
 // Y01 夜班慢车（雨夜南站 ↔ 西道口乘降所）：绿皮慢车沿镇南铁道东西向行驶，
 // 进站停靠南站站台（中心 x=27.3）与西道口（x=5.8），铁道中线 z=81.25，一圈 40 秒。
@@ -987,6 +1063,17 @@ export const TRAIN_ROUTE = Object.freeze({
   haltX: 5.8,
   trackZ: 81.25,
   stops: Object.freeze(['train-station', 'train-west']),
+});
+
+// Y02 老仓支线：与 Y01 共用南站站台与道床，向东跑到老仓乘降所，补齐铁道东段的覆盖。
+export const TRAIN_LINE_2 = Object.freeze({
+  label: 'Y02 老仓支线',
+  short: 'Y02',
+  cycle: 36,
+  stationX: 27.3,
+  haltX: 56.0,
+  trackZ: 81.25,
+  stops: Object.freeze(['train-station-y2', 'train-east']),
 });
 
 // ---------------------------------------------------------------------------
@@ -1090,14 +1177,15 @@ function projectToLoop(loop, x, z) {
   return bestS;
 }
 
-let _busSched = null;
-function busSchedule() {
-  if (_busSched) return _busSched;
-  const loop = BUS_LOOP;
-  const n = BUS_ROUTE.stops.length;
+const _busScheds = new Map();
+function busSchedule(lineIndex = 0) {
+  if (_busScheds.has(lineIndex)) return _busScheds.get(lineIndex);
+  const line = BUS_LINES[lineIndex] || BUS_LINES[0];
+  const loop = buildLoopPath(line.lane, line.turnR);
+  const n = line.stops.length;
   const byId = {};
   for (const it of INTERACTABLES) if (it && it.id) byId[it.id] = it;
-  const stops = BUS_ROUTE.stops.map((id) => {
+  const stops = line.stops.map((id) => {
     const it = byId[id] || { id, x: 0, y: 0, label: id };
     return { id, label: it.label || id, s: projectToLoop(loop, it.x, it.y) };
   });
@@ -1105,15 +1193,16 @@ function busSchedule() {
   let t = 0;
   for (let k = 0; k < n; k++) {
     const cur = stops[k], nxt = stops[(k + 1) % n];
-    segs.push({ kind: 'dwell', stopIdx: k, stopId: cur.id, s: cur.s, t0: t, t1: t + BUS_ROUTE.dwell });
-    t += BUS_ROUTE.dwell;
+    segs.push({ kind: 'dwell', stopIdx: k, stopId: cur.id, s: cur.s, t0: t, t1: t + line.dwell });
+    t += line.dwell;
     const dist = (((nxt.s - cur.s) % loop.total) + loop.total) % loop.total;
-    const dur = dist / BUS_ROUTE.speed;
+    const dur = dist / line.speed;
     segs.push({ kind: 'move', from: k, to: (k + 1) % n, s0: cur.s, dist, t0: t, t1: t + dur });
     t += dur;
   }
-  _busSched = { loop, stops, segs, cycle: t, buses: BUS_ROUTE.buses };
-  return _busSched;
+  const sched = { loop, stops, segs, cycle: t, buses: line.buses, line };
+  _busScheds.set(lineIndex, sched);
+  return sched;
 }
 
 /**
@@ -1121,8 +1210,8 @@ function busSchedule() {
  * 返回 { x, z, tx, tz, yaw, atStop, dwellLeft, nextStop, eta }：
  * atStop 为当前停靠的站点 id（行驶中为 null），eta 为抵达 nextStop 的剩余秒数。
  */
-export function busPose(nowMs, index = 0) {
-  const sc = busSchedule();
+export function busPose(nowMs, index = 0, lineIndex = 0) {
+  const sc = busSchedule(lineIndex);
   const count = sc.buses;
   const cycle = sc.cycle;
   const phase = ((((nowMs / 1000) + (index * cycle) / count) % cycle) + cycle) % cycle;
@@ -1143,7 +1232,7 @@ export function busPose(nowMs, index = 0) {
       nextStop: sc.stops[nextIdx].id, eta,
     };
   }
-  const s = seg.s0 + (phase - seg.t0) * BUS_ROUTE.speed;
+  const s = seg.s0 + (phase - seg.t0) * sc.line.speed;
   const p = sampleLoop(sc.loop, s);
   return {
     x: p.x, z: p.z, tx: p.tx, tz: p.tz, yaw: Math.atan2(-p.tz, p.tx),
@@ -1152,19 +1241,27 @@ export function busPose(nowMs, index = 0) {
   };
 }
 
+/** 站点属于哪条公交线（默认 N24）。 */
+export function busLineOfStop(stopId) {
+  for (let i = 0; i < BUS_LINES.length; i++) if (BUS_LINES[i].stops.includes(stopId)) return i;
+  return 0;
+}
+
 /** 某时刻停在 stopId 的那班车（没有则 null）。 */
-export function busAtStop(nowMs, stopId) {
-  const sc = busSchedule();
+export function busAtStop(nowMs, stopId, lineIndex = null) {
+  const li = lineIndex == null ? busLineOfStop(stopId) : lineIndex;
+  const sc = busSchedule(li);
   for (let i = 0; i < sc.buses; i++) {
-    const p = busPose(nowMs, i);
-    if (p.atStop === stopId) return Object.assign({ index: i }, p);
+    const p = busPose(nowMs, i, li);
+    if (p.atStop === stopId) return Object.assign({ index: i, line: li }, p);
   }
   return null;
 }
 
-/** 距下一班 N24 停靠 stopId 还有多少秒（正在停靠返回 0）。 */
-export function busEta(nowMs, stopId) {
-  const sc = busSchedule();
+/** 距下一班公交停靠 stopId 还有多少秒（正在停靠返回 0）。 */
+export function busEta(nowMs, stopId, lineIndex = null) {
+  const li = lineIndex == null ? busLineOfStop(stopId) : lineIndex;
+  const sc = busSchedule(li);
   const k = sc.stops.findIndex((s) => s.id === stopId);
   if (k < 0) return null;
   const seg = sc.segs.find((sg) => sg.kind === 'dwell' && sg.stopIdx === k);
@@ -1178,6 +1275,11 @@ export function busEta(nowMs, stopId) {
     if (d < best) best = d;
   }
   return best;
+}
+
+/** 车辆在运行时的位置：renderer 按线路与班次摆放所有公交。 */
+export function busLinePose(nowMs, lineIndex, busIndex) {
+  return busPose(nowMs, busIndex, lineIndex);
 }
 
 /**
@@ -1232,6 +1334,46 @@ export function trainAtStop(nowMs, stopId) {
   return p.atStop === stopId ? p : null;
 }
 
+/** Y02 老仓支线时刻（06:00-24:00 内与 Y01 共用站台与道床，班次错开）。 */
+export function trainPose2(nowMs) {
+  const R = TRAIN_LINE_2;
+  const P = R.cycle * 1000, MOVE = 2600, T1 = 8000, T2 = T1 + MOVE, T3 = 25000, T4 = T3 + MOVE;
+  const phase = (((nowMs % P) + P) % P);
+  const ease = (k) => k * k * (3 - 2 * k);
+  const A = R.stops[0], B = R.stops[1];
+  if (phase < T1) return { x: R.stationX, z: R.trackZ, rotY: 0, atStop: A, nextStop: B, eta: (T1 - phase) / 1000, moving: false };
+  if (phase < T2) return {
+    x: R.stationX + (R.haltX - R.stationX) * ease((phase - T1) / MOVE), z: R.trackZ, rotY: 0,
+    atStop: null, nextStop: B, eta: (T2 - phase) / 1000, moving: true,
+  };
+  if (phase < T3) return { x: R.haltX, z: R.trackZ, rotY: PI_T, atStop: B, nextStop: A, eta: (T3 - phase) / 1000, moving: false };
+  if (phase < T4) return {
+    x: R.haltX + (R.stationX - R.haltX) * ease((phase - T3) / MOVE), z: R.trackZ, rotY: PI_T,
+    atStop: null, nextStop: A, eta: (T4 - phase) / 1000, moving: true,
+  };
+  return { x: R.stationX, z: R.trackZ, rotY: 0, atStop: A, nextStop: B, eta: (P - phase) / 1000, moving: false };
+}
+
+export function trainEta2(nowMs, stopId) {
+  const P = TRAIN_LINE_2.cycle * 1000, MOVE = 2600, T1 = 8000, T2 = T1 + MOVE, T3 = 25000, T4 = T3 + MOVE;
+  const phase = (((nowMs % P) + P) % P);
+  if (stopId === TRAIN_LINE_2.stops[0]) {
+    if (phase < T1 || phase >= T4) return 0;
+    return (T4 - phase) / 1000;
+  }
+  if (stopId === TRAIN_LINE_2.stops[1]) {
+    if (phase >= T2 && phase < T3) return 0;
+    if (phase < T2) return (T2 - phase) / 1000;
+    return ((P - phase) + T2) / 1000;
+  }
+  return null;
+}
+
+export function trainAtStop2(nowMs, stopId) {
+  const p = trainPose2(nowMs);
+  return p.atStop === stopId ? p : null;
+}
+
 /**
  * 乘客在车上的位置（服务端每 tick 把人放到车上，客户端用来算「到站 / 下一站」提示）。
  * ride: { kind: 'bus', bus: index } 或 { kind: 'train' }
@@ -1239,14 +1381,14 @@ export function trainAtStop(nowMs, stopId) {
 export function ridePose(ride, nowMs) {
   if (!ride) return null;
   if (ride.kind === 'bus') {
-    const p = busPose(nowMs, ride.bus || 0);
+    const p = busPose(nowMs, ride.bus || 0, ride.line || 0);
     return {
       x: p.x - p.tx * 0.25, z: p.z - p.tz * 0.25,
       atStop: p.atStop, nextStop: p.nextStop, eta: p.eta, dwellLeft: p.dwellLeft,
       dir: 2,
     };
   }
-  const t = trainPose(nowMs);
+  const t = ride.kind === 'train2' ? trainPose2(nowMs) : trainPose(nowMs);
   return { x: t.x, z: t.z, atStop: t.atStop, nextStop: t.nextStop, eta: t.eta, dwellLeft: t.eta, dir: 2 };
 }
 
@@ -1348,6 +1490,11 @@ export const SIT_SPOTS = Object.freeze({
   'tower-bench-a': Object.freeze({ sitX: 42.3, sitY: 115.0, standX: 42.3, standY: 114.2, dir: 3 }),
   'tower-bench-b': Object.freeze({ sitX: 45.3, sitY: 115.0, standX: 45.3, standY: 114.2, dir: 3 }),
   'aqua-bench': Object.freeze({ sitX: 32.3, sitY: 112.9, standX: 32.3, standY: 112.1, dir: 3 }),
+  // 新三景座位
+  'arcade-bench': Object.freeze({ sitX: 5.6, sitY: 25.1, standX: 5.6, standY: 24.5, dir: 3 }),
+  'teahouse-bench-a': Object.freeze({ sitX: 15.6, sitY: 110.3, standX: 15.6, standY: 109.5, dir: 3 }),
+  'teahouse-bench-b': Object.freeze({ sitX: 19.2, sitY: 110.5, standX: 19.2, standY: 109.7, dir: 3 }),
+  'garage-bench': Object.freeze({ sitX: 39.4, sitY: 50.8, standX: 40.4, standY: 50.4, dir: 1 }),
 });
 // 兼容旧引用（默认老街长椅）
 export const BENCH_SPOT = SIT_SPOTS.bench;
@@ -1563,6 +1710,19 @@ export const ITEMS = Object.freeze({
   fish_moon: { name: '月光水母', icon: '🌙' },
   pet_cat: { name: '黑猫伙伴', icon: '🐈‍⬛' },
   pet_dog: { name: '柴犬伙伴', icon: '🐕' },
+  // 交通全线 + 新三景收集品
+  buspass12: { name: 'N12 北岸车票', icon: '🎫' },
+  buspass36: { name: 'N36 南岸车票', icon: '🎫' },
+  trainpass2: { name: 'Y02 老仓车票', icon: '🎟️' },
+  game_token: { name: '电玩城游戏币', icon: '🪙' },
+  plush: { name: '抓到的玩偶', icon: '🧸' },
+  arcade_sticker: { name: '街机高分贴纸', icon: '⭐' },
+  tea_cup: { name: '南岸热茶', icon: '🍵' },
+  tea_leaf: { name: '雨夜茶叶包', icon: '🍃' },
+  tea_cookie: { name: '茶屋手工饼干', icon: '🍪' },
+  wrench: { name: '小号扳手', icon: '🔧' },
+  tire: { name: '备用轮胎', icon: '🛞' },
+  garage_card: { name: '修车铺会员卡', icon: '💳' },
 });
 export const ITEM_KEYS = Object.freeze(Object.keys(ITEMS));
 export const MAX_ITEMS = 16;
@@ -1629,6 +1789,13 @@ export const ITEM_POOLS = Object.freeze({
   aquaTank: ['aqua_shell', 'aqua_jelly', 'aqua_shell'],
   aquaShop: ['aqua_jelly', 'aqua_ticket', 'aqua_shell'],
   fishing: ['fish_carp', 'fish_moon', 'fish_boot'],
+  // 新线路 / 新三景
+  arcadeCabinet: ['game_token', 'arcade_sticker', 'game_token'],
+  arcadeClaw: ['plush', 'arcade_sticker', 'plush'],
+  teaCounter: ['tea_cup', 'tea_leaf', 'tea_cookie'],
+  teaShelf: ['tea_leaf', 'tea_cookie', 'tea_cup'],
+  garageTool: ['wrench', 'garage_card', 'wrench'],
+  garageLift: ['tire', 'garage_card', 'wrench'],
 });
 
 // 互动点：x/y 为可站立交互的位置；r 为可交互半径
@@ -1725,6 +1892,26 @@ export const INTERACTABLES = Object.freeze([
   { id: 'bus-terminal', zone: 'street', x: 18.6, y: 51.6, r: 1.55, icon: '🚌', label: '雨夜公交总站', verb: '等 N24 上车', kind: 'bus', next: 'bus-market', arrive: [18.6, 51.7] },
   { id: 'bus-market', zone: 'street', x: 25.6, y: 51.6, r: 1.55, icon: '🚌', label: '南街夜市', verb: '等 N24 上车', kind: 'bus', next: 'bus-east', arrive: [25.6, 51.7] },
   { id: 'bus-east', zone: 'street', x: 51.25, y: 41.7, r: 1.55, icon: '🚌', label: '河畔南站', verb: '等 N24 上车', kind: 'bus', next: 'bus-plaza-e', arrive: [51.25, 41.7] },
+  // N12 北岸环线（覆盖便利店 / 食堂 / 广场 / 影院 / 河堤 / 码头 / 公园）
+  { id: 'n12-store', zone: 'street', x: 14.0, y: 12.45, r: 1.5, icon: '🚏', label: '便利店前', verb: '等 N12 上车', kind: 'bus', next: 'n12-diner', arrive: [14.0, 12.45] },
+  { id: 'n12-diner', zone: 'street', x: 26.5, y: 12.2, r: 1.5, icon: '🚏', label: '食堂路口', verb: '等 N12 上车', kind: 'bus', next: 'n12-plaza', arrive: [26.5, 12.2] },
+  { id: 'n12-plaza', zone: 'street', x: 39.5, y: 28.2, r: 1.5, icon: '🚏', label: '广场南口', verb: '等 N12 上车', kind: 'bus', next: 'n12-cinema', arrive: [39.5, 28.2] },
+  { id: 'n12-cinema', zone: 'street', x: 56.5, y: 11.8, r: 1.5, icon: '🚏', label: '影院门前', verb: '等 N12 上车', kind: 'bus', next: 'n12-river', arrive: [56.5, 11.8] },
+  { id: 'n12-river', zone: 'street', x: 68.6, y: 20.5, r: 1.5, icon: '🚏', label: '河堤步道', verb: '等 N12 上车', kind: 'bus', next: 'n12-pier', arrive: [68.6, 20.5] },
+  { id: 'n12-pier', zone: 'street', x: 68.6, y: 27.5, r: 1.5, icon: '🚏', label: '雨夜码头', verb: '等 N12 上车', kind: 'bus', next: 'n12-park', arrive: [68.6, 27.5] },
+  { id: 'n12-park', zone: 'street', x: 4.5, y: 28.5, r: 1.5, icon: '🚏', label: '公园西门', verb: '等 N12 上车', kind: 'bus', next: 'n12-store', arrive: [4.5, 28.5] },
+  // N36 南岸环线（南站 / 汤屋 / 夜市 / 水族馆 / 钟楼 / 河堤）
+  { id: 'n36-gate', zone: 'street', x: 64.5, y: 87.0, r: 1.5, icon: '🚏', label: '南岸牌坊', verb: '等 N36 上车', kind: 'bus', next: 'n36-bath', arrive: [64.5, 87.0] },
+  { id: 'n36-bath', zone: 'street', x: 14.5, y: 87.0, r: 1.5, icon: '🚏', label: '汤屋路口', verb: '等 N36 上车', kind: 'bus', next: 'n36-green', arrive: [14.5, 87.0] },
+  { id: 'n36-green', zone: 'street', x: 5.5, y: 96.7, r: 1.5, icon: '🚏', label: '南岸绿地', verb: '等 N36 上车', kind: 'bus', next: 'n36-karaoke', arrive: [5.5, 96.7] },
+  { id: 'n36-karaoke', zone: 'street', x: 15.0, y: 105.0, r: 1.5, icon: '🚏', label: '茶屋路口', verb: '等 N36 上车', kind: 'bus', next: 'n36-market', arrive: [15.0, 105.0] },
+  { id: 'n36-market', zone: 'street', x: 64.5, y: 96.5, r: 1.5, icon: '🚏', label: '雨夜食集', verb: '等 N36 上车', kind: 'bus', next: 'n36-river', arrive: [64.5, 96.5] },
+  { id: 'n36-river', zone: 'street', x: 65.8, y: 113.5, r: 1.5, icon: '🚏', label: '南岸河堤', verb: '等 N36 上车', kind: 'bus', next: 'n36-aqua', arrive: [65.8, 113.5] },
+  { id: 'n36-aqua', zone: 'street', x: 34.0, y: 118.5, r: 1.5, icon: '🚏', label: '水族馆南', verb: '等 N36 上车', kind: 'bus', next: 'n36-tower', arrive: [34.0, 118.5] },
+  { id: 'n36-tower', zone: 'street', x: 44.0, y: 118.5, r: 1.5, icon: '🚏', label: '钟楼南口', verb: '等 N36 上车', kind: 'bus', next: 'n36-gate', arrive: [44.0, 118.5] },
+  // Y02 老仓支线站台
+  { id: 'train-east', zone: 'street', x: 56.0, y: 79.15, r: 1.75, icon: '🚆', label: '老仓乘降所', verb: '等 Y02 老仓支线上车', kind: 'train2', next: 'train-station-y2', arrive: [56.0, 79.15] },
+  { id: 'train-station-y2', zone: 'street', x: 30.2, y: 79.15, r: 1.7, icon: '🚆', label: '南站 2 站台', verb: '等 Y02 老仓支线上车', kind: 'train2', next: 'train-east', arrive: [30.2, 79.15] },
   // 南街与河堤南段的长椅 / 树
   { id: 'bench-market', zone: 'street', x: 29.0, y: 57.58, r: 1.25, icon: '🪑', label: '夜市长椅', verb: '坐下吃口热乎的', kind: 'sit' },
   { id: 'bench-river-d', zone: 'street', x: 69.3, y: 44.58, r: 1.25, icon: '🪑', label: '河堤长椅', verb: '坐下听南边的河水', kind: 'sit' },
@@ -1865,6 +2052,24 @@ export const INTERACTABLES = Object.freeze([
   { id: 'mg-fish', zone: 'aquarium', x: 32.7, y: 111.4, r: 1.35, icon: '🐠', label: '喂食台', verb: '挑战「水族馆喂鱼」小游戏', kind: 'minigame', game: 'mg-fish' },
   { id: 'aqua-bench', zone: 'aquarium', x: 32.3, y: 112.1, r: 1.2, icon: '🪑', label: '观鱼长椅', verb: '坐着看看鱼', kind: 'sit' },
   { id: 'aqua-shop', zone: 'aquarium', x: 37.6, y: 110.7, r: 1.25, icon: '🪼', label: '海洋纪念品柜', verb: '挑一盏水母夜灯', kind: 'aquaShop' },
+  // ---------------- 交通新三景：门牌（街面） ----------------
+  { id: 'arcade-sign', zone: 'street', x: 5.5, y: 20.05, r: 1.35, icon: '🕹', label: '电玩城门口', verb: '推门进去投两枚币', kind: 'arcadeSign' },
+  { id: 'teahouse-sign', zone: 'street', x: 18, y: 106.05, r: 1.35, icon: '🍵', label: '南岸茶屋门口', verb: '进去喝杯热茶', kind: 'teahouseSign' },
+  { id: 'garage-sign', zone: 'street', x: 38, y: 47.55, r: 1.35, icon: '🔧', label: '修车铺卷帘门', verb: '找师傅补个胎', kind: 'garageSign' },
+  // ---------------- 交通新三景：室内 ----------------
+  { id: 'arcade-counter', zone: 'arcade', x: 6.2, y: 21.1, r: 1.25, icon: '🪙', label: '兑币台', verb: '换一把游戏币', kind: 'arcadeCabinet' },
+  { id: 'arcade-machine', zone: 'arcade', x: 6.8, y: 22.9, r: 1.25, icon: '🕹', label: '街机', verb: '打一局深夜街机', kind: 'arcadeCabinet' },
+  { id: 'arcade-claw', zone: 'arcade', x: 8.0, y: 23.5, r: 1.25, icon: '🧸', label: '抓娃娃机', verb: '抓一只雨夜玩偶', kind: 'arcadeClaw' },
+  { id: 'mg-arcade', zone: 'arcade', x: 4.4, y: 23.5, r: 1.3, icon: '🎯', label: '射击游戏机', verb: '挑战「街机高手」小游戏', kind: 'minigame', game: 'mg-arcade' },
+  { id: 'arcade-bench', zone: 'arcade', x: 5.0, y: 25.7, r: 1.2, icon: '🪑', label: '电玩城长椅', verb: '坐着看别人通关', kind: 'sit' },
+  { id: 'teahouse-counter', zone: 'teahouse', x: 17.4, y: 107.7, r: 1.25, icon: '🍵', label: '茶屋柜台', verb: '点一壶雨夜热茶', kind: 'teaCounter' },
+  { id: 'teahouse-shelf', zone: 'teahouse', x: 19.8, y: 107.7, r: 1.2, icon: '🍃', label: '茶叶架', verb: '挑一包雨夜茶', kind: 'teaShelf' },
+  { id: 'mg-teahouse', zone: 'teahouse', x: 20.4, y: 108.9, r: 1.3, icon: '🫖', label: '泡茶台', verb: '挑战「雨夜点茶」小游戏', kind: 'minigame', game: 'mg-teahouse' },
+  { id: 'teahouse-bench-a', zone: 'teahouse', x: 16.2, y: 109.5, r: 1.2, icon: '🪑', label: '茶屋长椅', verb: '坐下慢慢喝茶', kind: 'sit' },
+  { id: 'teahouse-bench-b', zone: 'teahouse', x: 18.6, y: 109.5, r: 1.2, icon: '🪑', label: '茶屋长椅', verb: '坐着听雨', kind: 'sit' },
+  { id: 'garage-counter', zone: 'garage', x: 38.0, y: 48.6, r: 1.25, icon: '🔧', label: '修车铺柜台', verb: '借一把小扳手', kind: 'garageTool' },
+  { id: 'garage-lift', zone: 'garage', x: 40.4, y: 50.4, r: 1.25, icon: '🛞', label: '修车台', verb: '检查备用轮胎', kind: 'garageLift' },
+  { id: 'garage-bench', zone: 'garage', x: 36.8, y: 51.6, r: 1.2, icon: '🪑', label: '修车铺长凳', verb: '坐下来歇口气', kind: 'sit' },
   // ---------------- 钓鱼与宠物 ----------------
   { id: 'fish-pier', zone: 'street', x: 68.4, y: 18, r: 1.3, icon: '🎣', label: '河堤钓位', verb: '甩竿钓一会儿鱼', kind: 'fishing' },
   { id: 'fish-river', zone: 'street', x: 68.4, y: 26, r: 1.3, icon: '🎣', label: '码头钓位', verb: '在码头边垂钓', kind: 'fishing' },
@@ -1958,6 +2163,9 @@ export const STAMP_SPOTS = Object.freeze([
   Object.freeze({ id: 'warehouse', label: '旧仓库密室', icon: '🔎' }),
   Object.freeze({ id: 'tower', label: '雨夜钟楼', icon: '🕰️' }),
   Object.freeze({ id: 'aquarium', label: '南岸水族馆', icon: '🐠' }),
+  Object.freeze({ id: 'arcade', label: '雨夜电玩城', icon: '🕹' }),
+  Object.freeze({ id: 'teahouse', label: '南岸茶屋', icon: '🍵' }),
+  Object.freeze({ id: 'garage', label: '街角修车铺', icon: '🔧' }),
 ]);
 
 export const COIN_REWARDS = Object.freeze({
@@ -1995,6 +2203,7 @@ export const SHOP_ITEMS = Object.freeze({
   honor_nightrider: Object.freeze({ id: 'honor_nightrider', icon: '🚌', name: '称号·夜行客', sub: '挂上专属称号', cost: 40, kind: 'title', title: '夜行客' }),
   honor_bookworm: Object.freeze({ id: 'honor_bookworm', icon: '📚', name: '称号·书虫', sub: '爱读书的人', cost: 40, kind: 'title', title: '书虫' }),
   honor_fishfriend: Object.freeze({ id: 'honor_fishfriend', icon: '🐠', name: '称号·海友', sub: '水族馆之友', cost: 45, kind: 'title', title: '海友' }),
+  honor_commuter: Object.freeze({ id: 'honor_commuter', icon: '🚌', name: '称号·通宵通勤', sub: '坐遍全镇三条夜班线', cost: 50, kind: 'title', title: '通宵通勤' }),
   gift_bouquet: Object.freeze({ id: 'gift_bouquet', icon: '💐', name: '花束礼盒', sub: '拆开是一束雨夜花', cost: 12, kind: 'item', item: 'flower_bouquet' }),
   gift_jelly: Object.freeze({ id: 'gift_jelly', icon: '🪼', name: '水母灯礼盒', sub: '送给朋友的小夜灯', cost: 14, kind: 'item', item: 'aqua_jelly' }),
   gift_sake: Object.freeze({ id: 'gift_sake', icon: '🍶', name: '温酒礼盒', sub: '汤屋同款米酒', cost: 10, kind: 'item', item: 'bath_sake' }),
@@ -2007,6 +2216,7 @@ export const HONOR_TITLES = Object.freeze({
   'honor_nightrider': '夜行客',
   'honor_bookworm': '书虫',
   'honor_fishfriend': '海友',
+  'honor_commuter': '通宵通勤',
   'all_stamps': ALL_STAMP_TITLE,
 });
 
@@ -2020,13 +2230,15 @@ export const ACHIEVEMENTS = Object.freeze({
   'friend': Object.freeze({ icon: '💬', title: '知己', sub: '和镇民成为知心好友' }),
   'rich': Object.freeze({ icon: '🪙', title: '小富一方', sub: '累计持有 100 小镇币' }),
   'collector': Object.freeze({ icon: '🎒', title: '收藏家', sub: '口袋集齐 10 种物品' }),
+  'commuter': Object.freeze({ icon: '🚌', title: '通宵通勤', sub: '坐遍 N24 / N12 / N36 三条夜班线' }),
+  'railfan': Object.freeze({ icon: '🚆', title: '铁道迷', sub: '搭过 Y01 与 Y02 两班慢车' }),
 });
 
 /** 每日签到奖励：按连续天数递增（最后一项封顶） */
 export const DAILY_REWARDS = Object.freeze([6, 8, 10, 12, 15, 18, 20]);
 
 /** 拍照可登记的明信片场景 */
-export const PHOTO_SPOTS = Object.freeze(['street', 'store', 'diner', 'karaoke', 'rooftop', 'bathhouse', 'tower', 'aquarium']);
+export const PHOTO_SPOTS = Object.freeze(['street', 'store', 'diner', 'karaoke', 'rooftop', 'bathhouse', 'tower', 'aquarium', 'arcade', 'teahouse', 'garage']);
 
 export const MINIGAMES = Object.freeze({
   'mg-scan': Object.freeze({ id: 'mg-scan', icon: '🛒', title: '闪电扫码', sub: '光标扫到绿色区域时停下，连扫 3 件商品', rounds: 3, span: 1500, speed: 1.0, zoneW: 0.2, action: '扫码' }),
@@ -2037,6 +2249,8 @@ export const MINIGAMES = Object.freeze({
   'mg-bell': Object.freeze({ id: 'mg-bell', icon: '🕰️', title: '钟楼报时', sub: '钟摆扫到正中央时敲钟，连敲 3 下', rounds: 3, span: 1350, speed: 1.22, zoneW: 0.16, action: '敲钟' }),
   'mg-fish': Object.freeze({ id: 'mg-fish', icon: '🐠', title: '水族馆喂鱼', sub: '鱼群游到光圈里时撒食，连喂 3 次', rounds: 3, span: 1420, speed: 1.05, zoneW: 0.18, action: '撒食' }),
   'mg-angle': Object.freeze({ id: 'mg-angle', icon: '🎣', title: '雨夜垂钓', sub: '浮标沉下去的瞬间提竿，连钓 3 条', rounds: 3, span: 1380, speed: 0.98, zoneW: 0.17, action: '提竿' }),
+  'mg-arcade': Object.freeze({ id: 'mg-arcade', icon: '🎯', title: '街机高手', sub: '准星扫到红心时开火，连中 3 发', rounds: 3, span: 1300, speed: 1.25, zoneW: 0.16, action: '开火' }),
+  'mg-teahouse': Object.freeze({ id: 'mg-teahouse', icon: '🫖', title: '雨夜点茶', sub: '水注落到茶心时停手，连点 3 杯', rounds: 3, span: 1420, speed: 1.1, zoneW: 0.17, action: '点茶' }),
 });
 
 // 店员闲聊台词
@@ -2245,6 +2459,19 @@ export const FLAVOR_LINES = Object.freeze({
   aquaSign: [
     '🐠 门牌是一只会发光的小丑鱼：南岸水族馆 · 雨夜也能看海。',
     '🐠 玻璃门后是幽蓝的深海光影，水母在墙上游来游去。',
+  ],
+  // ---------------- 交通新三景 ----------------
+  arcadeSign: [
+    '🕹 霓虹招牌一闪一闪：雨夜电玩城 · 通宵投币，输赢都别太认真。',
+    '🕹 门缝里飘出街机的电子音，混着雨声像另一座城市。',
+  ],
+  teahouseSign: [
+    '🍵 暖帘上写着「南岸茶屋」，帘子后面飘出热茶的香气。',
+    '🍵 木牌上刻着：雨大就进来坐坐，茶是热的。',
+  ],
+  garageSign: [
+    '🔧 卷帘门半开着，里面一盏吊灯照着扳手和备用轮胎。',
+    '🔧 门口的牌子写着：补胎、换链子、顺手聊两句。',
   ],
 });
 

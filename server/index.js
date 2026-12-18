@@ -491,6 +491,9 @@ function checkAchievements(p) {
   if (Object.values(p.npcAff || {}).some((a) => a >= 22)) earn('friend');
   if ((p.coins || 0) >= 100) earn('rich');
   if (new Set(p.items || []).size >= 10) earn('collector');
+  const transits = p.transits || new Set();
+  if (['n24', 'n12', 'n36'].every((id) => transits.has(id))) earn('commuter');
+  if (transits.has('y01') && transits.has('y02')) earn('railfan');
   if (changed) { saveProfileOf(p); sendSocial(p); }
 }
 function sendSocial(p) {
@@ -543,6 +546,7 @@ function saveProfileOf(p) {
     daily: p.daily ? { day: p.daily.day, claimed: Boolean(p.daily.claimed), streak: p.daily.streak || 0 } : undefined,
     bought: Array.isArray(p.bought) ? p.bought.slice() : undefined,
     photos: Array.isArray(p.photos) ? p.photos.slice(-24) : undefined,
+    transit: p.transits && p.transits.size ? Array.from(p.transits).slice(0, 16) : undefined,
     quest: p.quests ? { day: p.quests.day, done: Object.keys(p.quests.done), progress: { ...p.quests.progress } } : undefined,
   };
   persistProfiles();
@@ -564,6 +568,7 @@ function loadProfileOf(p) {
   p.achievements = Array.isArray(saved.ach) ? saved.ach.filter((x) => (Game.ACHIEVEMENTS || {})[x]).slice(0, 32) : [];
   p.bought = Array.isArray(saved.bought) ? saved.bought.slice(0, 64) : [];
   p.photos = Array.isArray(saved.photos) ? saved.photos.slice(-24) : [];
+  p.transits = new Set(Array.isArray(saved.transit) ? saved.transit.slice(0, 16) : []);
   p.daily = saved.daily && saved.daily.day === Game.questDateKey()
     ? { day: saved.daily.day, claimed: Boolean(saved.daily.claimed), streak: Math.max(0, Math.floor(saved.daily.streak || 0)) }
     : { day: Game.questDateKey(), claimed: false, streak: 0 };
@@ -596,7 +601,7 @@ function playerPublic(p) {
   return {
     id: p.id, name: p.name, color: p.color,
     x: p.x, y: p.y, dir: p.dir, umbrella: p.umbrella, score: p.score,
-    zone: p.zone, sit: Boolean(p.sit), ride: p.ride ? { kind: p.ride.kind, bus: p.ride.bus || 0 } : null,
+    zone: p.zone, sit: Boolean(p.sit), ride: p.ride ? { kind: p.ride.kind, bus: p.ride.bus || 0, line: p.ride.line || 0 } : null,
     admin: Boolean(p.admin), guest: Boolean(p.guest),
   };
 }
@@ -1080,6 +1085,7 @@ function joinRoom(c, msg) {
     photos: [],
     visitedZones: new Set(['street']),
     playedGames: new Set(),
+    transits: new Set(),
     followId: null,
     daily: { day: Game.questDateKey(), claimed: false, streak: 0 },
     npcTalkCooldown: 0,
@@ -1228,40 +1234,54 @@ function stopLabel(id) {
 
 function boardBus(p, it, now) {
   if (p.ride) return;
-  const at = Game.busAtStop(now, it.id);
+  const lineIndex = Game.busLineOfStop(it.id);
+  const line = Game.BUS_LINES[lineIndex];
+  const at = Game.busAtStop(now, it.id, lineIndex);
   if (!at) {
-    const eta = Game.busEta(now, it.id);
+    const eta = Game.busEta(now, it.id, lineIndex);
     const wait = eta == null ? null : Math.max(1, Math.ceil(eta));
-    send(p.ws, { t: 'notice', text: wait == null ? '🚌 夜班 N24 还在环线上跑，稍等一会儿。' : `🚌 N24 还没进站，约 ${wait} 秒后到站，在站牌下等一会儿吧。` });
+    send(p.ws, { t: 'notice', text: wait == null ? `🚌 ${line.short} 还在路上跑，稍等一会儿。` : `🚌 ${line.short} 还没进站，约 ${wait} 秒后到站，在站牌下等一会儿吧。` });
     return;
   }
-  p.ride = { kind: 'bus', bus: at.index, lastStop: it.id };
+  p.ride = { kind: 'bus', bus: at.index, line: lineIndex, lastStop: it.id };
   advanceQuest(p, 'q-ride');
+  markTransit(p, line.id);
   p.vx = 0; p.vy = 0; p.moving = false; p.sit = false; p.dir = 2;
   const pose = Game.ridePose(p.ride, now);
   if (pose) { p.x = pose.x; p.y = pose.z; }
   broadcast({ t: 'fx', n: now, o: it.id, k: 'bus', by: p.id }, { essential: true });
-  send(p.ws, { t: 'ride', on: true, kind: 'bus', bus: at.index, stop: it.id, next: at.nextStop });
-  send(p.ws, { t: 'notice', text: `🚌 上了 N24 夜班环线，下一站：${stopLabel(at.nextStop)}。坐稳，到站按 E 下车。` });
+  send(p.ws, { t: 'ride', on: true, kind: 'bus', bus: at.index, line: lineIndex, stop: it.id, next: at.nextStop });
+  send(p.ws, { t: 'notice', text: `🚌 上了 ${line.label}，下一站：${stopLabel(at.nextStop)}。坐稳，到站按 E 下车。` });
 }
 
 function boardTrain(p, it, now) {
   if (p.ride) return;
-  const at = Game.trainAtStop(now, it.id);
+  const isY2 = it.kind === 'train2';
+  const at = isY2 ? Game.trainAtStop2(now, it.id) : Game.trainAtStop(now, it.id);
   if (!at) {
-    const eta = Game.trainEta(now, it.id);
+    const eta = isY2 ? Game.trainEta2(now, it.id) : Game.trainEta(now, it.id);
     const wait = eta == null ? null : Math.max(1, Math.ceil(eta));
-    send(p.ws, { t: 'notice', text: wait == null ? '🚆 Y01 还在铁道上跑，稍等一会儿。' : `🚆 Y01 夜班慢车约 ${wait} 秒后进站，在站台黄线内等一会儿吧。` });
+    const name = isY2 ? 'Y02 老仓支线' : 'Y01 夜班慢车';
+    send(p.ws, { t: 'notice', text: wait == null ? `🚆 ${name} 还在铁道上跑，稍等一会儿。` : `🚆 ${name}约 ${wait} 秒后进站，在站台黄线内等一会儿吧。` });
     return;
   }
-  p.ride = { kind: 'train', lastStop: it.id };
+  p.ride = { kind: isY2 ? 'train2' : 'train', lastStop: it.id };
   advanceQuest(p, 'q-ride');
+  markTransit(p, isY2 ? 'y02' : 'y01');
   p.vx = 0; p.vy = 0; p.moving = false; p.sit = false; p.dir = 2;
   const pose = Game.ridePose(p.ride, now);
   if (pose) { p.x = pose.x; p.y = pose.z; }
-  broadcast({ t: 'fx', n: now, o: it.id, k: 'train', by: p.id }, { essential: true });
-  send(p.ws, { t: 'ride', on: true, kind: 'train', stop: it.id, next: at.nextStop });
-  send(p.ws, { t: 'notice', text: `🚆 上了 Y01 夜班慢车，下一站：${stopLabel(at.nextStop)}。坐稳，到站按 E 下车。` });
+  broadcast({ t: 'fx', n: now, o: it.id, k: isY2 ? 'train2' : 'train', by: p.id }, { essential: true });
+  send(p.ws, { t: 'ride', on: true, kind: p.ride.kind, stop: it.id, next: at.nextStop });
+  send(p.ws, { t: 'notice', text: `🚆 上了 ${isY2 ? 'Y02 老仓支线' : 'Y01 夜班慢车'}，下一站：${stopLabel(at.nextStop)}。坐稳，到站按 E 下车。` });
+}
+
+/** 乘车打卡：坐遍三条公交 / 两班慢车解锁成就与称号 */
+function markTransit(p, lineId) {
+  if (!p.transits) p.transits = new Set();
+  p.transits.add(lineId);
+  checkAchievements(p);
+  sendSocial(p);
 }
 
 function alightVehicle(p, now) {
@@ -1357,8 +1377,9 @@ function handleUse(c, msg) {
       send(p.ws, { t: 'notice', text: mins == null ? '🚌 夜班 N24 已经收车了，末班 02:30。' : `🚌 夜班 N24，下一班约 ${mins} 分钟后到站（末班 02:30）。` });
       break;
     }
-    case 'train': {
-      // Y01 慢车站台：车停在站里才能上车；上车后随车行驶，到站按 E 下车
+    case 'train':
+    case 'train2': {
+      // 慢车站台：车停在站里才能上车；上车后随车行驶，到站按 E 下车
       boardTrain(p, it, now);
       break;
     }
@@ -1433,7 +1454,10 @@ function handleUse(c, msg) {
     case 'flowerSign':
     case 'warehouseSign':
     case 'towerSign':
-    case 'aquaSign': {
+    case 'aquaSign':
+    case 'arcadeSign':
+    case 'teahouseSign':
+    case 'garageSign': {
       broadcast({ t: 'fx', n: now, o: it.id, k: 'flavor', by: p.id }, { essential: true });
       send(p.ws, { t: 'notice', text: pickRandom(Game.FLAVOR_LINES[it.kind] || Game.FLAVOR_LINES.read) });
       break;
@@ -1490,7 +1514,13 @@ function handleUse(c, msg) {
     case 'aquaTicket':
     case 'aquaTank':
     case 'aquaShop':
-    case 'fishing': {
+    case 'fishing':
+    case 'arcadeCabinet':
+    case 'arcadeClaw':
+    case 'teaCounter':
+    case 'teaShelf':
+    case 'garageTool':
+    case 'garageLift': {
       giveItem(p, it, it.kind, now);
       break;
     }

@@ -43,6 +43,7 @@
           <button id="btnWeather" class="pill btn-pill mini-pill weather-pill" type="button" title="今晚雨势">
             <span id="weatherIcon" aria-hidden="true">🌧</span><span id="weatherLabel">大雨</span>
           </button>
+          <button id="btnRoutes" class="pill btn-pill mini-pill" type="button" aria-pressed="false" title="夜班线路图（M）" aria-label="打开夜班线路图"><span aria-hidden="true">🚌</span><span class="pp-label">线路</span></button>
           <button id="btnPhoto" class="pill btn-pill mini-pill" type="button" title="拍照模式（V）" aria-label="拍照模式">📷</button>
           <button id="btnQuality" class="pill btn-pill mini-pill" type="button" title="画质档位">✨ 高</button>
           <button id="btnPassport" class="pill btn-pill mini-pill passport-pill" type="button" aria-pressed="false" title="雨夜集章册（J）" aria-label="打开雨夜集章册"><span aria-hidden="true">📔</span><span class="pp-label">集章</span><b id="coinCount">0</b><span class="coin-unit">币</span></button>
@@ -67,14 +68,14 @@
           <span id="umbrellaLabel">撑伞中 · 收起</span>
         </button>
         <div class="radio-row">
-          <button id="btnMusic" class="pill btn-pill radio" type="button" aria-pressed="true" title="开关雨夜电台（M）· 按 N 换台">
+          <button id="btnMusic" class="pill btn-pill radio" type="button" aria-pressed="true" title="开关雨夜电台（Y）· 按 Z 换台">
             <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
             <span class="radio-text">
               <span class="radio-title" id="musicLabel">雨夜电台 · 慢慢听</span>
               <span class="radio-sub" id="musicSub">FM 98.7 · LO-FI RAIN</span>
             </span>
           </button>
-          <button id="btnStation" class="pill btn-pill station-btn" type="button" title="切换电台频道（N 下一台 / P 上一台）" aria-label="切换电台频道">
+          <button id="btnStation" class="pill btn-pill station-btn" type="button" title="切换电台频道（Z 下一台 / X 上一台）" aria-label="切换电台频道">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6l5 6-5 6M13 6l5 6-5 6"/></svg>
             <span class="station-txt">换台</span>
           </button>
@@ -254,6 +255,15 @@
       <p class="bag-foot">按 V 进入拍照模式，保存画面时会在这里留下一张明信片。</p>
     </section>
 
+    <section id="routesPanel" class="bag-panel routes-panel glass-strong" aria-label="夜班线路图" aria-hidden="true">
+      <header class="bag-head">
+        <h2>🚌 雨夜镇夜班线路图</h2>
+        <button id="btnCloseRoutes" class="icon-btn" type="button" aria-label="收起线路图">✕</button>
+      </header>
+      <div id="routesList" class="routes-list"></div>
+      <p class="bag-foot">按 M 收起 · 三条夜班公交 + 两班慢车覆盖全镇，站牌下等车停稳后按 E 上车。</p>
+    </section>
+
     <!-- 拍照模式工具条 -->
     <div id="photoBar" class="photo-bar glass" hidden>
       <span class="photo-tip">📷 拍照模式 · 拖动转视角</span>
@@ -300,7 +310,9 @@
       <i></i>
       <span><kbd>1</kbd>–<kbd>6</kbd> 动作</span>
       <i></i>
-      <span><kbd>M</kbd>/<kbd>N</kbd> 电台/换台</span>
+      <span><kbd>M</kbd> 线路图</span>
+      <i></i>
+      <span><kbd>Y</kbd>/<kbd>Z</kbd> 电台/换台</span>
     </div>
 
     <!-- 进入卡片 -->

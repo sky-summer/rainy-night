@@ -5,7 +5,7 @@
 import * as THREE from '/vendor/three.module.js';
 import {
   COLORS, FACING, STORE_ORIGIN, STORE_DOOR, INTERACTABLES, ITEMS,
-  TRAFFIC_CYCLE, TRAFFIC_GREEN, TRAFFIC_YELLOW, BUS_ROUTE, BUS_LOOP, TRAIN_ROUTE, busPose, trainPose,
+  TRAFFIC_CYCLE, TRAFFIC_GREEN, TRAFFIC_YELLOW, BUS_ROUTE, BUS_LOOP, BUS_LINES, TRAIN_ROUTE, TRAIN_LINE_2, busPose, trainPose, trainPose2,
   weatherAt, lightningAt, townEventAt,
   INTERIORS, INTERIOR_BY_ID, isInteriorZone, zoneOf,
 } from '/shared/world.js';
@@ -784,13 +784,14 @@ export class Renderer {
     }
   }
 
-  // 两班车按共享时刻表在环线上运行：到站停靠（dwell）再开往下一站，所有人看到同一位置
+  // 三条夜班线共六班车：全部按共享时刻表运行，到站停靠（dwell）再开往下一站
   updateBuses(now) {
     const buses = this.busObjs;
     if (!buses || !buses.length) return;
-    for (let i = 0; i < buses.length; i++) {
-      const pose = busPose(now, i);
-      const bus = buses[i];
+    for (const bus of buses) {
+      const li = bus.userData.line || 0;
+      const idx = bus.userData.fleet || 0;
+      const pose = busPose(now, idx, li);
       bus.position.set(pose.x, 0.02, pose.z);
       bus.rotation.y = pose.yaw; // 模型车头朝 +x
     }
@@ -872,6 +873,7 @@ export class Renderer {
     this.trainOff = 0;
     train.visible = true;
     this.updateTrain(performance.now());
+    if (this.trainObj2) { this.trainObj2.visible = true; this.updateTrain2(performance.now()); }
   }
 
   // 一轮 40 秒：南站停靠 → 2.2s 驶向西道口 → 西道口停靠 → 2.2s 驶回南站（位置来自共享时刻表）
@@ -879,6 +881,16 @@ export class Renderer {
     const train = this.trainObj;
     if (!train || !TRAIN_ROUTE) return;
     const pose = trainPose(now + (this.trainOff || 0));
+    train.position.set(pose.x, 0.13, pose.z);
+    train.rotation.y = pose.rotY;
+    train.visible = true;
+  }
+
+  // Y02 老仓支线与 Y01 共用轨道，时刻表独立，班次错开。
+  updateTrain2(now) {
+    const train = this.trainObj2;
+    if (!train || !TRAIN_LINE_2) return;
+    const pose = trainPose2(now);
     train.position.set(pose.x, 0.13, pose.z);
     train.rotation.y = pose.rotY;
     train.visible = true;
@@ -1800,6 +1812,7 @@ export class Renderer {
     this.updateDynamics(dt, state || {}, this.now);
     this.updateBuses(this.now);
     this.updateTrain(this.now);
+    this.updateTrain2(this.now);
     this.updateTelemetry(this.now);
     this.updateTownEvent(dt);
     this.updateFx(dt, this.now);

@@ -1331,6 +1331,12 @@ kbd {
 .album-card { padding: 10px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(160, 200, 255, 0.14); }
 .album-time { font-size: 10px; color: #8296b9; }
 .album-name { font-size: 12px; color: #fff2de; margin-top: 4px; }
+.routes-list { display: grid; gap: 8px; max-height: 320px; overflow: auto; }
+.route-block { padding: 9px 10px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(160, 200, 255, 0.14); }
+.route-head { font-size: 12px; font-weight: 700; color: #fff2de; margin-bottom: 7px; }
+.route-stops { display: flex; flex-wrap: wrap; gap: 5px; }
+.route-chip { padding: 3px 7px; border-radius: 8px; font-size: 10.5px; color: #cddcf5; background: rgba(90, 130, 200, 0.16); border: 1px solid rgba(140, 180, 240, 0.18); }
+.route-chip.here { color: #fff0c8; background: rgba(255, 190, 90, 0.24); border-color: rgba(255, 200, 110, 0.5); }
 .act-list { display: grid; gap: 7px; max-height: 300px; overflow: auto; }
 .act-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 11px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(160, 200, 255, 0.14); }
 .act-name { flex: 1; font-size: 12px; color: #fff2de; }

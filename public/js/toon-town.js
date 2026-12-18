@@ -3,7 +3,7 @@
 // 碰撞体与互动点坐标和 shared/world.js 保持一致。
 
 import * as THREE from '/vendor/three.module.js';
-import { INTERIOR_BY_ID } from '/shared/world.js';
+import { INTERIOR_BY_ID, BUS_LINES } from '/shared/world.js';
 
 const PI = Math.PI;
 const TAU = Math.PI * 2;
@@ -2304,7 +2304,22 @@ export function buildTown(v) {
       { cx: 51.5, cz: 41.7, len: 3.6, rot: -PI / 2, name: '河畔南站', idx: 5 },
     ].forEach(mkShelter);
 
-    // 两班 N24 环线巴士（模型面朝 +x；位置由渲染器按 BUS_ROUTE 环线驱动）
+    // N12 / N36 新站亭（线路站牌与候车位）
+    (function extraStops() {
+      const pts = [
+        [14.0, 12.45, 3.4, PI, '便利店前', 0], [26.5, 12.2, 3.4, PI, '食堂路口', 1],
+        [39.5, 28.2, 3.4, 0, '广场南口', 2], [56.5, 11.8, 3.4, PI, '影院门前', 3],
+        [68.6, 20.5, 3.2, -PI / 2, '河堤步道', 4], [68.6, 27.5, 3.2, -PI / 2, '雨夜码头', 5],
+        [4.5, 28.5, 3.2, PI / 2, '公园西门', 6],
+        [64.5, 87.0, 3.4, PI, '南岸牌坊', 7], [14.5, 87.0, 3.4, PI, '汤屋路口', 8],
+        [5.5, 96.7, 3.2, PI / 2, '南岸绿地', 9], [15.0, 105.0, 3.2, PI / 2, '茶屋路口', 10],
+        [64.5, 96.5, 3.4, PI, '雨夜食集', 11], [65.8, 113.5, 3.2, -PI / 2, '南岸河堤', 12],
+        [34.0, 118.5, 3.4, 0, '水族馆南', 13], [44.0, 118.5, 3.4, 0, '钟楼南口', 14],
+      ];
+      for (const [cx, cz, len, rot, name, idx] of pts) mkShelter({ cx, cz, len, rot, name, idx });
+    })();
+
+    // 三条夜班线的六班巴士（模型面朝 +x；位置由渲染器按 BUS_LINES 时刻表驱动）
     const mkBus = (livery) => {
       const bus = new THREE.Group();
       const body = K.toon(livery.body), bodyD = K.toon(livery.dark), cream = K.toon(0xf0e6cf);
@@ -2357,10 +2372,24 @@ export function buildTown(v) {
       bus.add(shadow);
       return bus;
     };
-    v.busObjs = [
-      mkBus({ body: 0x2f7f8a, dark: 0x1d4c58, name: '雨夜公交' }),
-      mkBus({ body: 0xc4883a, dark: 0x7c5222, name: '夜班 N24' }),
+    v.busObjs = [];
+    const liveries = [
+      { body: 0x2f7f8a, dark: 0x1d4c58, name: '夜班 N24' },
+      { body: 0xc4883a, dark: 0x7c5222, name: '夜班 N24' },
+      { body: 0x2f8ad0, dark: 0x1d5688, name: '北岸 N12' },
+      { body: 0x3ea6d8, dark: 0x1a6a90, name: '北岸 N12' },
+      { body: 0x9a5fd0, dark: 0x62378c, name: '南岸 N36' },
+      { body: 0xba7ae0, dark: 0x7546a0, name: '南岸 N36' },
     ];
+    for (let li = 0; li < BUS_LINES.length; li++) {
+      const line = BUS_LINES[li];
+      for (let k = 0; k < line.buses; k++) {
+        const b = mkBus(liveries[v.busObjs.length % liveries.length]);
+        b.userData.line = li;
+        b.userData.fleet = k;
+        v.busObjs.push(b);
+      }
+    }
     for (const b of v.busObjs) { b.visible = false; S.add(b); }
   })();
   // ============================ 南延二期：雨夜南站 · 铁道与老仓区 ============================
@@ -3588,6 +3617,9 @@ export function buildTown(v) {
       { id: 'warehouse', x0: 49, x1: 57, z0: 58, z1: 64, h: 3.8, at: 53, side: 'S', wall: 0x8a8a92, wallD: 0x5c5c66, trim: 0x2f2f36, roof: 0x24242c, glow: 0xffc06a, title: '旧仓库', sub: '南站旧仓 · 谜题小屋', win: 0xffd9a0 },
       { id: 'tower', x0: 40, x1: 48, z0: 110, z1: 116, h: 4.2, at: 44, side: 'N', wall: 0xb9b2a2, wallD: 0x8a8272, trim: 0x3a3830, roof: 0x2a2820, glow: 0xffd98a, title: '雨夜钟楼', sub: '登顶俯瞰 · 全镇夜景', win: 0xffeec4 },
       { id: 'aquarium', x0: 30, x1: 39, z0: 108, z1: 114, h: 3.8, at: 34.5, side: 'N', wall: 0x9fc6dd, wallD: 0x5f92b0, trim: 0x1f3b52, roof: 0x18364f, glow: 0x6fe0ff, title: '南岸水族馆', sub: '深海水光 · 雨夜看海', win: 0xbff0ff },
+      { id: 'arcade', x0: 2, x1: 9, z0: 20.5, z1: 26.5, h: 3.7, at: 5.5, side: 'N', wall: 0x4a3a72, wallD: 0x322852, trim: 0x1f1a38, roof: 0x18142c, glow: 0xff5fb0, title: '雨夜电玩城', sub: '通宵投币 · 街机与娃娃', win: 0x9fe8ff },
+      { id: 'teahouse', x0: 15, x1: 21, z0: 106.5, z1: 111.5, h: 3.5, at: 18, side: 'N', wall: 0xd6cdb0, wallD: 0xa89b7f, trim: 0x4a382a, roof: 0x342b24, glow: 0xffcf8a, title: '南岸茶屋', sub: '雨夜热茶 · 避雨小屋', win: 0xffe3b4 },
+      { id: 'garage', x0: 35, x1: 41, z0: 48, z1: 52.5, h: 3.4, at: 38, side: 'N', wall: 0x77808c, wallD: 0x565f6b, trim: 0x2a303a, roof: 0x222834, glow: 0xffb35f, title: '街角修车铺', sub: '雨夜补胎 · 老 Mechanic', win: 0xffd7a0 },
     ];
     for (const c of list) {
       const fg = v.group(g); v.facades[c.id] = fg;
@@ -4228,6 +4260,51 @@ export function buildTown(v) {
     train.visible = false;
     S.add(train);
     v.trainObj = train;
+
+    // Y02 老仓支线：同轨另一班短车（两节），蓝紫涂装，与 Y01 时刻错开
+    const train2 = new THREE.Group();
+    const body2 = K.toon(0x3c4a72), dark2 = K.toon(0x25304f), roof2 = K.toon(0x1e2740);
+    const mkCar2 = (withFront) => {
+      const car = new THREE.Group();
+      v.box(car, -2.25, 2.25, 0.52, 0.82, -0.68, 0.68, dark2, { cast: false });
+      v.box(car, -2.25, 2.25, 0.82, 1.98, -0.72, 0.72, body2, { cast: false });
+      v.box(car, -2.2, 2.2, 1.98, 2.12, -0.62, 0.62, roof2, { cast: false });
+      for (const sz of [-0.723, 0.723]) {
+        const face = sz < 0 ? PI : 0;
+        for (let i = 0; i < 6; i++) {
+          const wx = -1.66 + i * 0.664;
+          v.plane(car, 0.48, 0.42, K.glow((i + (withFront ? 0 : 1)) % 4 !== 0 ? 0xffe1aa : 0x24384c, 1.0), wx, 1.5, sz, { ry: face, cast: false });
+        }
+        v.plane(car, 1.7, 0.32, K.glowMap(makeTrainSide('Y02 老仓支线'), 1.04), 0, 0.99, sz + (sz < 0 ? -0.004 : 0.004), { ry: face, cast: false });
+      }
+      for (const bx of [-1.45, 1.45]) {
+        for (const wx of [bx - 0.28, bx + 0.28]) for (const wz of [-0.56, 0.56]) {
+          const w = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.12, 12), K.toon(0x0d1220));
+          w.rotation.x = PI / 2; w.position.set(wx, 0.27, wz);
+          v.finish(w, car, { cast: false });
+        }
+      }
+      if (withFront) {
+        v.plane(car, 0.46, 0.5, K.glow(0xbfe0ff, 0.92), 2.255, 1.5, -0.27, { ry: PI / 2, cast: false });
+        v.plane(car, 0.46, 0.5, K.glow(0xbfe0ff, 0.92), 2.255, 1.5, 0.27, { ry: PI / 2, cast: false });
+        v.plane(car, 1.08, 0.22, K.glowMap(makeTrainDest(), 1.24), 2.275, 1.89, 0, { ry: PI / 2, cast: false });
+        for (const wz of [-0.42, 0.42]) v.ico(car, 2.28, 0.86, wz, 0.085, K.glow(0xffe2a6, 2.2), { detail: 0, cast: false });
+        v.glowSprite(car, 2.7, 0.9, 0, 3.2, 2.2, 0xffe0a0, 0.44);
+      } else {
+        for (const wz of [-0.42, 0.42]) v.ico(car, -2.28, 0.86, wz, 0.07, K.glow(0xff5a4a, 2.0), { detail: 0, cast: false });
+      }
+      const sh = new THREE.Mesh(new THREE.CircleGeometry(1, 18), new THREE.MeshBasicMaterial({ color: 0x050a18, transparent: true, opacity: 0.36, depthWrite: false }));
+      sh.rotation.x = -PI / 2; sh.position.y = 0.02; sh.scale.set(2.4, 0.82, 1);
+      car.add(sh);
+      return car;
+    };
+    const c2a = mkCar2(false), c2b = mkCar2(true);
+    c2a.position.x = -2.36; c2b.position.x = 2.36;
+    train2.add(c2a, c2b);
+    train2.position.set(-40, 0.13, 81.25);
+    train2.visible = false;
+    S.add(train2);
+    v.trainObj2 = train2;
   })();
 
 
