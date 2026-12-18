@@ -8,7 +8,7 @@ import {
   normalizeInput, resolveMoveIn, speedFor, dirIndexFromVec,
   collidesIn, ZONES, BUS_ROUTE, busEta, trainEta, ridePose,
   weatherAt, townEventAt, STAMP_SPOTS, COIN_REWARDS, MINIGAMES, ALL_STAMP_TITLE,
-  QUESTS, GIFT_RANGE, BOARD_TEXT_MAX,
+  QUESTS, GIFT_RANGE, BOARD_TEXT_MAX, npcActors,
 } from '/shared/world.js';
 import { Renderer } from './render-toon.js';
 import { RainRadio, STATIONS } from './audio.js';
@@ -2432,6 +2432,25 @@ function stepPlayers(dt) {
   }
 }
 
+// 会走动的镇民：按服务器时钟生成 NPC 伪玩家，靠近时冒一句招呼（纯客户端，无网络开销）
+const npcLastGreet = new Map();
+function updateNpcActors(now) {
+  const actors = npcActors(now);
+  const me = state.me;
+  for (const a of actors) {
+    const near = me && me.zone === a.zone && Math.hypot(me.x - a.x, me.y - a.y) < 3.6;
+    if (near && a._lines && a._lines.length) {
+      const last = npcLastGreet.get(a.id) || 0;
+      if (now - last > 9000) {
+        npcLastGreet.set(a.id, now);
+        const line = a._lines[Math.floor(Math.abs(me.x + me.y + now / 1000) / 3) % a._lines.length];
+        a.bubble = { text: line, until: now + 4200 };
+      }
+    }
+  }
+  return actors;
+}
+
 function loop() {
   requestAnimationFrame(loop);
   const now = performance.now();
@@ -2442,9 +2461,10 @@ function loop() {
   stepPlayers(dt);
   if (state.joined) refreshInteract();
   if (state.joinedOnce) updateMood();
+  const npcs = updateNpcActors(serverNow());
   renderer.frame({
     me: state.joinedOnce ? state.me : null,
-    players: [...state.players.values()],
+    players: [...state.players.values(), ...npcs],
     lights: [...state.lights.values()],
     highlight: state.joined ? computeHighlight() : null,
     serverNow,

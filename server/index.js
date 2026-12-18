@@ -1342,7 +1342,8 @@ function handleUse(c, msg) {
     case 'rooftopTank':
     case 'rooftopView':
     case 'metroGate':
-    case 'metroBoard': {
+    case 'metroBoard':
+    case 'bathhouse': {
       broadcast({ t: 'fx', n: now, o: it.id, k: 'flavor', by: p.id }, { essential: true });
       send(p.ws, { t: 'notice', text: pickRandom(Game.FLAVOR_LINES[it.kind] || Game.FLAVOR_LINES.read) });
       break;
@@ -1384,7 +1385,10 @@ function handleUse(c, msg) {
     case 'corn':
     case 'karaokeRoom':
     case 'rooftopRoom':
-    case 'metroRoom': {
+    case 'metroRoom':
+    case 'bathDesk':
+    case 'bathPool':
+    case 'bathShop': {
       giveItem(p, it, it.kind, now);
       break;
     }

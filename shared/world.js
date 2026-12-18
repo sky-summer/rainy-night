@@ -369,6 +369,25 @@ export const INTERIORS = Object.freeze([
       { id: 'board', x: 3.1, z: 5.0, w: 1.4, d: 0.2, h: 2.0, type: 'board', solid: true },
     ],
   }),
+  makeRoom({
+    id: 'bathhouse', label: '雨夜汤屋', icon: '♨️', sub: '南岸温泉 · 泡走一身雨',
+    enter: '推开暖帘走进雨夜汤屋', leave: '推门回到南岸绿地',
+    origin: { x: 5.4, z: 100.3 }, size: { w: 8.0, d: 6.2, h: 3.6 },
+    door: { side: 'N', at: 9.4, w: 1.8 },
+    theme: { floor: 0x6f8f8c, wall: 0x7d6a5e, trim: 0x3f2f2a, accent: 0xffb27a, glow: 0xffd2a6, wood: 0x8a6a4f, ext: 0x4a4b5e },
+    props: [
+      { id: 'neon', x: 0.6, z: 0.28, w: 2.0, d: 0.1, h: 0.92, type: 'neon', text: '雨夜汤屋', solid: true },
+      { id: 'desk', x: 0.5, z: 1.7, w: 2.8, d: 0.9, h: 1.05, type: 'counter', solid: true },
+      { id: 'towel', x: 0.5, z: 0.55, w: 1.4, d: 0.8, h: 1.9, type: 'cabinet', solid: true },
+      { id: 'pool', x: 4.8, z: 1.5, w: 2.6, d: 2.4, h: 0.9, type: 'tank', solid: true },
+      { id: 'plant', x: 7.1, z: 0.5, w: 0.55, d: 0.55, h: 1.1, type: 'plant', solid: true },
+      { id: 'bench-a', x: 1.0, z: 4.9, w: 1.8, d: 0.7, h: 0.55, type: 'bench', solid: true },
+      { id: 'bench-b', x: 4.6, z: 4.9, w: 1.8, d: 0.7, h: 0.55, type: 'bench', solid: true },
+      { id: 'table', x: 3.5, z: 4.9, w: 1.0, d: 0.8, h: 0.76, type: 'table', solid: true },
+      { id: 'drinks', x: 6.9, z: 4.75, w: 0.9, d: 0.7, h: 1.75, type: 'cabinet', solid: true },
+      { id: 'neon2', x: 7.5, z: 2.9, w: 0.16, d: 1.5, h: 2.3, type: 'neon', text: '汤', solid: true },
+    ],
+  }),
 ]);
 
 export const INTERIOR_BY_ID = Object.freeze(Object.fromEntries(INTERIORS.map((r) => [r.id, r])));
@@ -839,7 +858,7 @@ export const LIGHT_SPOTS = Object.freeze([
   [50.5, 96.0], [55.0, 94.8], [59.5, 96.4], [63.2, 94.9], [51.2, 98.9], [57.5, 98.5],
   [48.0, 88.3], [54.0, 86.6], [58.8, 86.8], [63.0, 87.0],
   [48.2, 103.2], [50.2, 109.4], [58.6, 104.2], [62.8, 110.2], [52.4, 111.8], [59.6, 117.8], [53.0, 119.8], [61.6, 120.2],
-  [4.2, 87.4], [11.6, 92.2], [14.0, 100.8], [21.0, 95.4], [27.0, 90.2], [10.4, 102.6], [24.2, 106.4], [5.0, 112.6], [9.0, 118.6], [25.0, 120.4], [16.0, 118.0], [32.0, 112.0],
+  [4.2, 87.4], [11.6, 92.2], [14.0, 100.8], [21.0, 95.4], [27.0, 90.2], [16.0, 102.6], [24.2, 106.4], [5.0, 112.6], [9.0, 118.6], [25.0, 120.4], [16.0, 118.0], [32.0, 112.0],
 ]);
 
 export const TRAFFIC_CYCLE = 20000; // ms: 绿 8s → 黄 2s → 红 10s
@@ -1232,6 +1251,9 @@ export const SIT_SPOTS = Object.freeze({
   'rooftop-bench-b': Object.freeze({ sitX: 38.0, sitY: 105.16, standX: 38.0, standY: 104.34, dir: 3 }),
   'metro-bench-a': Object.freeze({ sitX: 41.4, sitY: 35.81, standX: 41.4, standY: 35.0, dir: 3 }),
   'metro-bench-b': Object.freeze({ sitX: 45.8, sitY: 35.81, standX: 45.8, standY: 35.0, dir: 3 }),
+  // 雨夜汤屋休息长椅
+  'bath-bench-a': Object.freeze({ sitX: 7.3, sitY: 105.55, standX: 7.3, standY: 104.6, dir: 3 }),
+  'bath-bench-b': Object.freeze({ sitX: 10.9, sitY: 105.55, standX: 10.9, standY: 104.6, dir: 3 }),
 });
 // 兼容旧引用（默认老街长椅）
 export const BENCH_SPOT = SIT_SPOTS.bench;
@@ -1419,6 +1441,12 @@ export const ITEMS = Object.freeze({
   karaoke_coupon: { name: 'K 歌券', icon: '🎤' },
   nightsky_card: { name: '天台夜景明信片', icon: '🌃' },
   metro_token: { name: '地铁纪念票', icon: '🚇' },
+  // 雨夜汤屋（南岸温泉小屋）收集品
+  bath_towel: { name: '汤屋毛巾', icon: '🧖' },
+  bath_egg: { name: '温泉蛋', icon: '🥚' },
+  bath_sake: { name: '温热米酒', icon: '🍶' },
+  bath_lantern: { name: '汤屋河灯', icon: '🏮' },
+  bath_stamp: { name: '汤屋纪念印章', icon: '🪭' },
 });
 export const ITEM_KEYS = Object.freeze(Object.keys(ITEMS));
 export const MAX_ITEMS = 16;
@@ -1467,6 +1495,10 @@ export const ITEM_POOLS = Object.freeze({
   karaokeRoom: ['karaoke_coupon', 'karaoke_coupon', 'cola'],
   rooftopRoom: ['nightsky_card', 'nightsky_card', 'cocoa'],
   metroRoom: ['metro_token', 'metro_token', 'can_coffee'],
+  // 雨夜汤屋
+  bathDesk: ['bath_towel', 'bath_towel', 'bath_sake'],
+  bathPool: ['bath_egg', 'bath_egg', 'bath_lantern'],
+  bathShop: ['bath_stamp', 'bath_towel', 'bath_sake'],
 });
 
 // 互动点：x/y 为可站立交互的位置；r 为可交互半径
@@ -1665,6 +1697,14 @@ export const INTERACTABLES = Object.freeze([
   { id: 'metro-bench-a', zone: 'metro', x: 41.4, y: 35.0, r: 1.2, icon: '🪑', label: '站厅长椅', verb: '坐下等一班地铁', kind: 'sit' },
   { id: 'metro-bench-b', zone: 'metro', x: 45.8, y: 35.0, r: 1.2, icon: '🪑', label: '站厅长椅', verb: '坐下等一班地铁', kind: 'sit' },
   { id: 'metro-kiosk', zone: 'metro', x: 41.35, y: 32.45, r: 1.2, icon: '🥤', label: '站内售货机', verb: '买一罐热饮', kind: 'vend' },
+  // ---------------- 南岸绿地室内：雨夜汤屋 ----------------
+  { id: 'bath-sign', zone: 'street', x: 9.4, y: 99.15, r: 1.35, icon: '♨️', label: '雨夜汤屋暖帘', verb: '掀帘进屋泡个澡', kind: 'bathhouse' },
+  { id: 'bath-desk', zone: 'bathhouse', x: 6.9, y: 103.4, r: 1.3, icon: '🧖', label: '汤屋前台', verb: '领一条浴巾', kind: 'bathDesk' },
+  { id: 'bath-pool', zone: 'bathhouse', x: 10.9, y: 104.7, r: 1.5, icon: '♨️', label: '露天汤池', verb: '泡一泡，拾一枚温泉蛋', kind: 'bathPool' },
+  { id: 'mg-bath', zone: 'bathhouse', x: 8.9, y: 103.9, r: 1.35, icon: '🥄', label: '舀水木台', verb: '挑战「汤屋舀水」小游戏', kind: 'minigame', game: 'mg-bath' },
+  { id: 'bath-bench-a', zone: 'bathhouse', x: 7.3, y: 104.6, r: 1.25, icon: '🪑', label: '汤屋休息长椅', verb: '坐下歇一会儿', kind: 'sit' },
+  { id: 'bath-bench-b', zone: 'bathhouse', x: 10.9, y: 104.6, r: 1.25, icon: '🪑', label: '汤屋休息长椅', verb: '坐着吹吹晚风', kind: 'sit' },
+  { id: 'bath-drinks', zone: 'bathhouse', x: 12.0, y: 104.9, r: 1.2, icon: '🍶', label: '汤屋小卖柜', verb: '买一瓶温热米酒', kind: 'bathShop' },
 ]);
 
 // ---------------------------------------------------------------------------
@@ -1741,6 +1781,7 @@ export const STAMP_SPOTS = Object.freeze([
   Object.freeze({ id: 'karaoke', label: '雨夜卡拉OK', icon: '🎤' }),
   Object.freeze({ id: 'rooftop', label: '南岸天台', icon: '🌃' }),
   Object.freeze({ id: 'metro', label: '地铁雨夜镇站', icon: '🚇' }),
+  Object.freeze({ id: 'bathhouse', label: '雨夜汤屋', icon: '♨️' }),
 ]);
 
 export const COIN_REWARDS = Object.freeze({
@@ -1776,6 +1817,7 @@ export const MINIGAMES = Object.freeze({
   'mg-diner': Object.freeze({ id: 'mg-diner', icon: '🍜', title: '深夜出餐', sub: '火候正好时捞面，连出 3 碗', rounds: 3, span: 1450, speed: 1.1, zoneW: 0.17, action: '捞面' }),
   'mg-bakery': Object.freeze({ id: 'mg-bakery', icon: '🥐', title: '黄油拉花', sub: '奶泡落到金圈里时拉花，连做 3 杯', rounds: 3, span: 1400, speed: 1.16, zoneW: 0.15, action: '拉花' }),
   'mg-karaoke': Object.freeze({ id: 'mg-karaoke', icon: '🎤', title: '雨夜点唱', sub: '光标扫到高音区时按下，连唱 3 句', rounds: 3, span: 1400, speed: 1.18, zoneW: 0.17, action: '开唱' }),
+  'mg-bath': Object.freeze({ id: 'mg-bath', icon: '♨️', title: '汤屋舀水', sub: '光标扫到刚好温热时舀水，连舀 3 瓢', rounds: 3, span: 1500, speed: 0.94, zoneW: 0.19, action: '舀水' }),
 });
 
 // 店员闲聊台词
@@ -1958,6 +2000,12 @@ export const FLAVOR_LINES = Object.freeze({
     '🗺 换乘提示写着：1 号线末班 00:40，雨天请留意站台广播。',
     '🗺 图上雨夜镇站被红笔圈了一下，旁边写着：从这里开始。',
   ],
+  // ---------------- 南岸绿地：雨夜汤屋 ----------------
+  bathhouse: [
+    '♨️ 暖帘被风掀起一角，白茫茫的蒸汽裹着米酒香扑面而来。',
+    '♨️ 门牌上写着：雨夜汤屋 · 泡走一身雨，进来先领条毛巾。',
+    '♨️ 檐下红灯笼在雨里轻轻晃，柜台后的老伯朝你抬了抬下巴。',
+  ],
 });
 
 /** 无名氏生成：雨夜路人_xxx */
@@ -1965,4 +2013,69 @@ export function randomGuestName() {
   const words = ['撑伞的', '听雨的', '晚归的', '躲雨的', '散步的', '路过的', '等雨的', '失眠的'];
   const w = words[Math.floor(Math.random() * words.length)];
   return `${w}猫${Math.floor(Math.random() * 90 + 10)}`;
+}
+
+// ---------------------------------------------------------------------------
+// 会走动的镇民（NPC）
+// 纯客户端按服务器时钟确定性插值，和公交时刻表同理：所有人看到同一批人在同一处走动。
+// 服务端不参与、零带宽。路径是一串世界坐标 waypoint，NPC 沿它往返巡逻。
+// ---------------------------------------------------------------------------
+export const NPCS = Object.freeze([
+  Object.freeze({ id: 'npc-commuter', name: '赶路的阿远', color: 'teal', zone: 'street',
+    path: [[11, 15.6], [16.5, 15.6], [16.5, 19.6], [11, 19.6]], period: 26, phase: 0,
+    lines: ['这么晚还在街上？末班车快没了。', '便利店还亮着，去那儿躲躲雨吧。'] }),
+  Object.freeze({ id: 'npc-student', name: '夜读的小满', color: 'coral', zone: 'street',
+    path: [[26, 16.5], [31, 16.5], [31, 21.5], [26, 21.5]], period: 31, phase: 8,
+    lines: ['广场的灯最适合看书了。', '你也在等雨停吗？我等了快一小时啦。'] }),
+  Object.freeze({ id: 'npc-jogger', name: '夜跑的大哥', color: 'sky', zone: 'street',
+    path: [[14, 31.5], [20, 31.5], [20, 35.5], [14, 35.5]], period: 19, phase: 5,
+    lines: ['呼——跑步比撑伞暖和！', '公园这段路今晚人少，跑起来痛快。'] }),
+  Object.freeze({ id: 'npc-couple', name: '看河的小虹', color: 'violet', zone: 'street',
+    path: [[68.4, 10.5], [68.4, 16.5], [68.4, 22.5]], period: 38, phase: 14,
+    lines: ['河对岸的灯亮起来咯，你看。', '雨落在河面上，一圈一圈的。'] }),
+  Object.freeze({ id: 'npc-foodie', name: '觅食的老周', color: 'mustard', zone: 'street',
+    path: [[50, 95.8], [56, 95.8], [62, 95.8], [56, 95.8]], period: 28, phase: 11,
+    lines: ['夜市的烤肠香飘三条街。', '吃饱了，这雨也不算什么了。'] }),
+  Object.freeze({ id: 'npc-bather', name: '泡汤的铃姐', color: 'cream', zone: 'street',
+    path: [[9.4, 99.1], [13.5, 99.1], [13.5, 96.5], [9.4, 96.5]], period: 24, phase: 3,
+    lines: ['汤屋的温泉蛋一定要尝尝。', '泡完澡，一身雨都冲干净啦。'] }),
+]);
+
+/** 按服务器时钟（毫秒）计算某个 NPC 此刻的位置与朝向（确定性，供客户端插值） */
+export function npcPose(npc, nowMs) {
+  const path = npc.path;
+  const segCount = path.length - 1;
+  const t = ((nowMs / 1000 + npc.phase) % npc.period) / npc.period; // 0..1
+  // 往返：0..0.5 正向走完 path，0.5..1 反向走回
+  const fwd = t < 0.5;
+  const u = fwd ? t * 2 : (t - 0.5) * 2;
+  const scaled = u * segCount;
+  const i = Math.min(segCount - 1, Math.floor(scaled));
+  const local = scaled - i;
+  const a = path[i], b = path[i + 1];
+  const x = a[0] + (b[0] - a[0]) * local;
+  const y = a[1] + (b[1] - a[1]) * local;
+  const dx = (b[0] - a[0]) * (fwd ? 1 : -1);
+  const dy = (b[1] - a[1]) * (fwd ? 1 : -1);
+  // dir 索引：0 上 1 右 2 下 3 左（与 FACING 对应，y 增大为下）
+  let dir = 2;
+  if (Math.abs(dx) > Math.abs(dy)) dir = dx > 0 ? 1 : 3;
+  else dir = dy > 0 ? 2 : 0;
+  return { x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, dir, moving: true };
+}
+
+/** 生成某一时刻全部 NPC 的伪玩家对象（客户端直接并入渲染 state.players） */
+export function npcActors(nowMs) {
+  return NPCS.map((npc) => {
+    const pose = npcPose(npc, nowMs);
+    return {
+      id: npc.id, name: npc.name, color: npc.color,
+      x: pose.x, y: pose.y, dir: pose.dir,
+      zone: npc.zone, moving: pose.moving, umbrella: true,
+      sit: false, ride: null, isSelf: false, npc: true,
+      phase: (npc.phase % 1) + npc.id.length * 0.13,
+      bubble: null,
+      _lines: npc.lines,
+    };
+  });
 }

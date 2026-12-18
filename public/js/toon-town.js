@@ -3520,6 +3520,66 @@ export function buildTown(v) {
     v.glowPool(fg, 43.5, 0.034, 29.3, 7.6, 4.4, 0x5f9fff, 0.2);
   })();
 
+  // ------------------------------ 雨夜汤屋（x 5.4..13.4, z 100.3..106.5, h 3.6，门在北侧 x≈9.4） ------------------------------
+  (function bathhouseFacade() {
+    const fg = v.group(g); v.facades.bathhouse = fg;
+    const RH = INTERIOR_BY_ID.bathhouse.roomH;
+    const x0 = 5.4, x1 = 13.4, z0 = 100.3, z1 = 106.5, h = 3.6;
+    const wall = K.toon(0x7d6a5e), wallD = K.toon(0x5c4b42), wood = K.toon(0x8a6a4f);
+    const roof = K.toon(0x2f2a3c), roofT = K.toon(0x45364a), trim = K.toon(0x3f2f2a);
+    const warm = 0xffb27a, lantern = 0xffd2a6;
+    // 楼体上半（净高以上）保留，进屋时随立面剖开
+    v.box(fg, x0, x1, RH, h, z0, z1, wall);
+    // 屋顶与起翘的檐
+    v.box(fg, x0 - 0.18, x1 + 0.18, h - 0.16, h, z0 - 0.18, z1 + 0.18, roof);
+    v.box(fg, x0 - 0.32, x1 + 0.32, h, h + 0.34, z0 - 0.34, z1 + 0.34, roofT);
+    v.box(fg, x0 - 0.34, x1 + 0.34, h + 0.34, h + 0.5, z0 - 0.36, z0 - 0.16, trim);
+    v.box(fg, x0 - 0.34, x1 + 0.34, h + 0.34, h + 0.5, z1 + 0.16, z1 + 0.36, trim);
+    // ---- 北立面（z = z0，面向南岸绿地；门洞 x 8.5..10.3）----
+    // 门两侧木格窗
+    for (const [wx0, wx1] of [[5.8, 8.3], [10.5, 13.0]]) {
+      v.box(fg, wx0, wx1, 0.85, 2.5, z0 - 0.06, z0, wallD);
+      v.plane(fg, wx1 - wx0 - 0.2, 1.5, K.glowMap(v.T.litWindow2, 1.02), (wx0 + wx1) / 2, 1.62, z0 - 0.072);
+      for (const gx of [wx0 + 0.4, wx0 + 1.1]) v.box(fg, gx, gx + 0.06, 0.85, 2.5, z0 - 0.09, z0 - 0.06, wood, { cast: false });
+    }
+    // 暖帘门楣 + 布帘
+    v.box(fg, 8.3, 10.5, 2.42, 2.68, z0 - 0.12, z0 + 0.02, trim);
+    for (let cx = 8.55; cx < 10.35; cx += 0.44) {
+      v.box(fg, cx, cx + 0.36, 1.92, 2.44, z0 - 0.14, z0 - 0.11, K.toon(0xb4473f), { cast: false });
+    }
+    v.plane(fg, 1.7, 0.44, K.glowMap(makeSign(512, 112, '#7a2f2a', '汤屋', 'RAINY ONSEN', '#fff0dc', '#ffd2a6', '#8a3a34'), 1.3), 9.4, 2.26, z0 - 0.16);
+    // 门口两只石灯笼
+    for (const lx of [8.05, 10.75]) {
+      v.box(fg, lx - 0.22, lx + 0.22, 0, 0.5, z0 - 0.75, z0 - 0.31, K.toon(0x6a6a72));
+      v.box(fg, lx - 0.14, lx + 0.14, 0.5, 1.05, z0 - 0.66, z0 - 0.4, K.glow(lantern, 1.35), { cast: false });
+      v.box(fg, lx - 0.26, lx + 0.26, 1.05, 1.18, z0 - 0.78, z0 - 0.28, roof);
+      v.glowSprite(fg, lx, 0.82, z0 - 0.55, 1.5, 1.9, warm, 0.32);
+    }
+    // 屋檐下的红纸灯笼串（北立面）
+    for (let lx = 5.9; lx < 13.1; lx += 1.15) {
+      v.cyl(fg, lx, 2.74, 2.86, z0 - 0.24, 0.008, 0.008, trim, { seg: 5, cast: false });
+      const b = v.ico(fg, lx, 2.58, z0 - 0.24, 0.13, K.glow(lantern, 1.5), { detail: 0, cast: false });
+      b.scale.set(1, 1.2, 1);
+    }
+    // ---- 南立面（z = z1）：朝向绿地池塘，开口窗 ----
+    for (const wx of [6.5, 9.4, 12.2]) {
+      v.box(fg, wx - 0.7, wx + 0.7, 0.9, 2.5, z1, z1 + 0.06, wallD);
+      v.plane(fg, 1.2, 1.5, K.glowMap(wx === 9.4 ? v.T.litWindow : v.T.litWindow2, 1.0), wx, 1.6, z1 + 0.072);
+    }
+    // ---- 东西侧小窗 ----
+    for (const wz of [102.0, 104.6]) {
+      v.box(fg, x1, x1 + 0.06, 0.95, 2.4, wz - 0.6, wz + 0.6, wallD);
+      v.plane(fg, 1.0, 1.35, K.glowMap(v.T.litWindow, 0.98), x1 + 0.072, 1.6, wz, { ry: PI / 2 });
+    }
+    // ---- 屋顶大招牌（朝北，面指南岸主路）----
+    v.box(fg, 6.6, 12.2, h + 0.5, h + 1.5, z0 - 0.1, z0 + 0.06, K.toon(0x3a1f22));
+    v.plane(fg, 5.1, 0.86, K.glowMap(makeSign(768, 128, '#5a2420', '雨夜汤屋', '♨ 南岸温泉 · 泡走一身雨', '#fff0dc', '#ffb27a', '#8a3a34'), 1.36), 9.4, h + 1.0, z0 - 0.12);
+    v.glowSprite(fg, 9.4, h + 1.0, z0 - 0.5, 7.4, 3.2, warm, 0.3);
+    // 门口暖光池
+    v.glowSprite(fg, 9.4, 1.9, z0 - 0.7, 6.0, 3.4, warm, 0.26);
+    v.glowPool(fg, 9.4, 0.034, z0 - 1.1, 7.2, 4.0, 0xffa86a, 0.24);
+  })();
+
   // ============================ 南岸新区：河堤夜市 · 雨夜食集 · 许愿树 · 南岸绿地 ============================
   (function southBank() {
     const T = (canvas, rx, rz) => tiledMat(v, canvas, rx, rz);
